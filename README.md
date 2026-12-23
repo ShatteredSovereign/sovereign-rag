@@ -62,4 +62,4 @@ Versioned JSON conformance vectors live in [conformance/](conformance/README.md)
 
 ## License
 
-MIT — Copyright (c) 2026 Tyler Tolbert.
+MIT. Copyright (c) 2026 Tyler Tolbert.
