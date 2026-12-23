@@ -1,16 +1,63 @@
 /**
- * Public API for `sovereign-rag`.
+ * Public API for `sovereign-rag`: the cited graph core, deterministic chunking, BM25 retrieval,
+ * the Markdown, OOXML and PDF ingestion adapters, and bundle build, replay and verification.
+ *
+ * The command line (`cli.js`, `bin.js`), the local web viewer (`viewer.js`), the manual update
+ * check (`checkUpdate.js`) and the feedback URL builder (`feedback.js`) are deliberately not part
+ * of this surface; they are internal and may change without notice.
  *
  * @packageDocumentation
  */
 
-export * from "./graphPort.js";
-export * from "./types.js";
-export * from "./chunker.js";
-export * from "./retriever.js";
-export * from "./adapters/index.js";
-export * from "./bundle.js";
-export * from "./viewer.js";
-export * from "./checkUpdate.js";
-export * from "./feedback.js";
-export * from "./cli.js";
+// Cited graph core
+export {
+  Graph,
+  Scope,
+  Context,
+  Citation,
+  NodeRecord,
+  EdgeRecord,
+  canonicalJsonBytes,
+  sha256Hex,
+  MAX_BYTES,
+  MAX_ROWS,
+  MAX_PAGE,
+} from "./graphPort.js";
+export type { CitationPair, LookupOptions, LookupItem, LookupResult } from "./graphPort.js";
+
+// Documents, chunks, search results and bundles
+export type {
+  ReviewTier,
+  ReviewSeverity,
+  ReviewFlagSummary,
+  DocumentReview,
+  DocumentFormat,
+  DocumentSection,
+  DocumentLink,
+  IngestedDocument,
+  Chunk,
+  ChunkOptions,
+  QueryTermTrace,
+  SearchHit,
+  SearchOptions,
+  SearchResult,
+  RagBundle,
+} from "./types.js";
+
+// Chunking and retrieval
+export { chunkDocument } from "./chunker.js";
+export { tokenize, searchChunks } from "./retriever.js";
+
+// Ingestion adapters
+export { ingestMarkdown, type MarkdownIngestInput } from "./adapters/markdown.js";
+export { ingestOoxml, type OoxmlExtractorOutput, type OoxmlIngestInput } from "./adapters/ooxml.js";
+export { ingestPdf, type PdfExtractorOutput, type PdfExtractorPage, type PdfIngestInput } from "./adapters/pdf.js";
+export {
+  normalizeExtractorReview,
+  type RawExtractorReviewFlag,
+  type RawExtractorReviewReport,
+} from "./adapters/reviewHelper.js";
+
+// Bundles
+export { buildBundle, replayBundleGraph, verifyBundle } from "./bundle.js";
+export type { BuildBundleOptions, BundleCheckReport } from "./bundle.js";

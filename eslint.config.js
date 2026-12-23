@@ -45,12 +45,12 @@ export default defineConfig(
     },
   },
   {
-    files: ["scripts/**/*.mjs"],
+    files: ["scripts/**/*.mjs", "examples/**/*.mjs"],
     ...tseslint.configs.disableTypeChecked,
     languageOptions: {
       parserOptions: { projectService: false },
       globals: Object.fromEntries(
-        ["Buffer", "console", "performance", "process", "setTimeout", "URL"].map((name) => [name, "readonly"]),
+        ["Buffer", "console", "performance", "process", "setTimeout", "TextEncoder", "URL"].map((name) => [name, "readonly"]),
       ),
     },
     rules: {

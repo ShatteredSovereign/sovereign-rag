@@ -1,0 +1,35 @@
+# sovereign-rag
+
+> Local-first cited knowledge graph, deterministic chunking, Okapi BM25 keyword retrieval, and a read-only local web viewer, with byte-for-byte TypeScript and Python parity. Zero runtime dependencies. ES module package, Node.js 22.12 or newer. Not yet published to npm.
+
+Documents (Markdown, plain text, and JSON from sovereign-ooxml-text-extract and sovereign-pdf-extract) are ingested with citations of the form SHA-256 plus `record#Lline`. The graph keeps every node and edge inside one `(issuer, tenant)` scope and marks missing endpoints as unresolved. Retrieval is lexical BM25 with a per-term query trace.
+
+## Start here
+
+- [README](README.md): install from source, quickstart, CLI, public API, limits
+- [Examples](examples/README.md): runnable command-line and library walkthroughs on synthetic data
+- [Conformance suite](conformance/README.md): versioned cross-language JSON vectors
+- [Benchmarks](docs/benchmarks.md): measured results and the command to reproduce them
+- [Changelog](CHANGELOG.md)
+- [Security policy](SECURITY.md)
+
+## Public library API (entry point `sovereign-rag`)
+
+- Graph core: `Graph`, `Scope`, `Context`, `Citation`, `NodeRecord`, `EdgeRecord`, `canonicalJsonBytes`, `sha256Hex`
+- Chunking and retrieval: `chunkDocument`, `tokenize`, `searchChunks`
+- Ingestion: `ingestMarkdown`, `ingestOoxml`, `ingestPdf`, `normalizeExtractorReview`
+- Bundles: `buildBundle`, `replayBundleGraph`, `verifyBundle`
+
+The command line, the local viewer, the update check and the feedback URL builder are internal and not exported.
+
+## Command line
+
+- `sovereign-rag build | check | lookup | search | export | replay | serve | feedback | check-update`
+- `--help`, `-h` and `<command> --help` print full usage; `--version` and `-v` print the version
+- Exit codes: 0 success, 1 the command ran but failed, 2 usage error
+
+## Limits
+
+- BM25 is lexical, not semantic.
+- The graph cannot authenticate callers or verify factual truth outside the cited bytes.
+- The viewer binds to 127.0.0.1 only and is read-only.

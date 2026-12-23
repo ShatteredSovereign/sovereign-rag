@@ -20,6 +20,7 @@
     "dist",
     "python/graph_port.py",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "engines": {
@@ -44,8 +45,9 @@
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
+    "pack:smoke": "node scripts/pack-smoke.mjs",
     "test:python": "node scripts/run-python.mjs -m unittest discover -s python -p test_*.py -v && node scripts/run-python.mjs python/check_conformance.py",
-    "verify": "npm run typecheck && npm run lint && npm run test:coverage && npm run test:python && npm run build",
+    "verify": "npm run typecheck && npm run lint && npm run test:coverage && npm run test:python && npm run build && npm run pack:smoke",
     "prepublishOnly": "npm run verify",
     "bench": "npm run build && node scripts/bench.mjs",
     "demo": "npm run build && node scripts/demo.mjs",

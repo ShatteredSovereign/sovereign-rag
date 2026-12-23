@@ -121,13 +121,13 @@ describe("Gemini adversarial review regressions & branch coverage", () => {
 
   it("covers CLI error paths, usage guards, oversized CLI query (GEM-4), and check-update failures", async () => {
     const io1 = makeIo();
-    expect(await runCli(["build"], io1.io)).toBe(1);
-    expect(await runCli(["lookup"], io1.io)).toBe(1);
-    expect(await runCli(["search"], io1.io)).toBe(1);
-    expect(await runCli(["export"], io1.io)).toBe(1);
-    expect(await runCli(["replay"], io1.io)).toBe(1);
-    expect(await runCli(["check"], io1.io)).toBe(1);
-    expect(await runCli(["serve"], io1.io)).toBe(1);
+    expect(await runCli(["build"], io1.io)).toBe(2);
+    expect(await runCli(["lookup"], io1.io)).toBe(2);
+    expect(await runCli(["search"], io1.io)).toBe(2);
+    expect(await runCli(["export"], io1.io)).toBe(2);
+    expect(await runCli(["replay"], io1.io)).toBe(2);
+    expect(await runCli(["check"], io1.io)).toBe(2);
+    expect(await runCli(["serve"], io1.io)).toBe(2);
 
     const dir = mkdtempSync(join(tmpdir(), "sovereign-rag-cov-"));
     try {
@@ -144,7 +144,7 @@ describe("Gemini adversarial review regressions & branch coverage", () => {
       expect(eStdout.out.join("")).toContain('"schema":1');
 
       const bigSearch = makeIo();
-      expect(await runCli(["search", bundlePath, "a".repeat(2001)], bigSearch.io)).toBe(1);
+      expect(await runCli(["search", bundlePath, "a".repeat(2001)], bigSearch.io)).toBe(2);
       expect(bigSearch.err.join("")).toContain("exceeds maximum length");
 
       const badCheck = makeIo();

@@ -1,0 +1,5 @@
+{
+  "text": "--- Sheet: Budget ---\nDepartment\tAudit reserve\tAmount\nFinance\tQuarterly audit reserve\t12500\nOperations\tWarehouse lease\t48000\n--- Sheet: Notes ---\nThe audit reserve is reviewed every quarter.\n",
+  "truncated": false,
+  "review": { "tier": "clean", "flags": [] }
+}

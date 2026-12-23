@@ -19,6 +19,17 @@ import { searchChunks } from "./retriever.js";
 import type { IngestedDocument, RagBundle } from "./types.js";
 import { startViewerServer } from "./viewer.js";
 
+/**
+ * Exit codes, aligned with the other sovereign command-line tools:
+ * 0 success, 1 the command ran but failed (unreadable file, failed check, refused host),
+ * 2 usage error (unknown command, missing arguments, no command).
+ */
+export const EXIT_OK = 0;
+/** The command ran but failed. */
+export const EXIT_FAILURE = 1;
+/** The command line was wrong. */
+export const EXIT_USAGE = 2;
+
 /** Package version reported by CLI commands. */
 export const CLI_VERSION = "0.1.0";
 
@@ -114,7 +125,7 @@ function runBuild(args: readonly string[], io: CliIo): number {
   const outPath = flags.get("out");
   if (positionals.length === 0) {
     io.stderr("Usage: sovereign-rag build <file...> [--issuer X] [--tenant Y] [--revision R] [--out bundle.json]\n");
-    return 1;
+    return EXIT_USAGE;
   }
   const docs = positionals.map((p) => loadInputDocument(p, issuer, tenant));
   const bundle = buildBundle(docs, { issuer, tenant, revision });
@@ -134,7 +145,7 @@ function runLookup(args: readonly string[], io: CliIo): number {
   const key = positionals[1];
   if (!bundlePath || !key) {
     io.stderr("Usage: sovereign-rag lookup <bundle.json> <nodeKey> [--limit N] [--offset N]\n");
-    return 1;
+    return EXIT_USAGE;
   }
   const bundle = readBundleFile(bundlePath);
   const { context, graph } = replayBundleGraph(bundle);
@@ -150,11 +161,11 @@ function runSearch(args: readonly string[], io: CliIo): number {
   const query = positionals.slice(1).join(" ");
   if (!bundlePath || query.length === 0) {
     io.stderr("Usage: sovereign-rag search <bundle.json> <query> [--limit N]\n");
-    return 1;
+    return EXIT_USAGE;
   }
   if (query.length > 2000) {
     io.stderr("Error: search query exceeds maximum length of 2000 characters\n");
-    return 1;
+    return EXIT_USAGE;
   }
   const bundle = readBundleFile(bundlePath);
   const limit = flags.has("limit") ? Number(flags.get("limit")) : 10;
@@ -172,7 +183,7 @@ function runExport(args: readonly string[], io: CliIo): number {
   const bundlePath = positionals[0];
   if (!bundlePath) {
     io.stderr("Usage: sovereign-rag export <bundle.json> [--out snapshot.json]\n");
-    return 1;
+    return EXIT_USAGE;
   }
   const bundle = readBundleFile(bundlePath);
   const { context, graph } = replayBundleGraph(bundle);
@@ -194,7 +205,7 @@ function runReplay(args: readonly string[], io: CliIo): number {
   const expected = flags.get("sha256");
   if (!bundlePath || !snapshotPath || !expected) {
     io.stderr("Usage: sovereign-rag replay <bundle.json> <snapshot.json> --sha256 <hex>\n");
-    return 1;
+    return EXIT_USAGE;
   }
   const bundle = readBundleFile(bundlePath);
   const { context } = replayBundleGraph(bundle);
@@ -211,11 +222,11 @@ function runCheck(args: readonly string[], io: CliIo): number {
   const bundlePath = positionals[0];
   if (!bundlePath) {
     io.stderr("Usage: sovereign-rag check <bundle.json>\n");
-    return 1;
+    return EXIT_USAGE;
   }
   const report = verifyBundle(readBundleFile(bundlePath));
   io.stdout(JSON.stringify(report, null, 2) + "\n");
-  return report.ok ? 0 : 1;
+  return report.ok ? EXIT_OK : EXIT_FAILURE;
 }
 
 async function runServe(args: readonly string[], io: CliIo): Promise<number> {
@@ -223,7 +234,7 @@ async function runServe(args: readonly string[], io: CliIo): Promise<number> {
   const bundlePath = positionals[0];
   if (!bundlePath) {
     io.stderr("Usage: sovereign-rag serve <bundle.json> [--port 4173] [--host 127.0.0.1]\n");
-    return 1;
+    return EXIT_USAGE;
   }
   const bundle = readBundleFile(bundlePath);
   const host = flags.get("host") ?? "127.0.0.1";
@@ -257,32 +268,64 @@ async function runCheckUpdate(args: readonly string[], io: CliIo): Promise<numbe
     io.stdout(JSON.stringify(result, null, 2) + "\n");
   } else if (result.error) {
     io.stderr(`check-update failed: ${result.error}\n`);
-    return 1;
+    return EXIT_FAILURE;
   } else if (result.updateAvailable && result.latestVersion) {
     io.stdout(`Update available: ${result.currentVersion} -> ${result.latestVersion}\n`);
   } else {
     io.stdout(`Up to date (${result.currentVersion})\n`);
   }
-  return result.error ? 1 : 0;
+  return result.error ? EXIT_FAILURE : EXIT_OK;
 }
 
+/** Full usage text printed by `--help`, `-h` and `<command> --help`. */
+export const USAGE = [
+  "sovereign-rag " + CLI_VERSION + ": local-first cited knowledge graph, deterministic chunking and BM25 retrieval",
+  "",
+  "Usage: sovereign-rag <command> [options]",
+  "       sovereign-rag --help | -h | --version | -v",
+  "",
+  "Commands",
+  "  build <file...> [--issuer X] [--tenant Y] [--revision R] [--out bundle.json]",
+  "                                   build a bundle from Markdown, .txt, or OOXML/PDF extractor JSON",
+  "  check <bundle.json>              verify a bundle; exit 1 when it does not verify",
+  "  lookup <bundle.json> <nodeKey> [--limit N] [--offset N]",
+  "                                   one-hop neighbours of a node, paged",
+  "  search <bundle.json> <query> [--limit N]",
+  "                                   BM25 keyword search within the bundle's scope",
+  "  export <bundle.json> [--out snapshot.json]",
+  "                                   canonical graph snapshot",
+  "  replay <bundle.json> <snapshot.json> --sha256 <hex>",
+  "                                   replay a snapshot against its pinned SHA-256",
+  "  serve <bundle.json> [--port 4173] [--host 127.0.0.1]",
+  "                                   read-only local web viewer (loopback only)",
+  "  feedback [--kind bug|feature] [--title T] [--summary S] [--repro R]",
+  "                                   print a prefilled, redacted GitHub issue URL",
+  "  check-update [--json]            ask npm once whether a newer version is published (manual only)",
+  "",
+  "Exit codes: 0 success, 1 the command ran but failed, 2 usage error.",
+  "",
+].join("\n");
+
 function printHelp(io: CliIo): number {
-  io.stdout(
-    [
-      "sovereign-rag " + CLI_VERSION,
-      "Commands: build, lookup, search, export, replay, check, serve, feedback, check-update",
-    ].join("\n") + "\n",
-  );
-  return 0;
+  io.stdout(USAGE);
+  return EXIT_OK;
+}
+
+function wantsHelp(args: readonly string[]): boolean {
+  return args.includes("--help") || args.includes("-h");
 }
 
 /** Execute a `sovereign-rag` CLI invocation and return an exit code. */
 export async function runCli(argv: readonly string[], io: CliIo = DEFAULT_IO): Promise<number> {
   const [cmd, ...rest] = argv;
-  if (!cmd || cmd === "--help" || cmd === "-h") return printHelp(io);
+  if (cmd === "--help" || cmd === "-h" || (cmd !== undefined && wantsHelp(rest))) return printHelp(io);
+  if (!cmd) {
+    io.stderr(USAGE);
+    return EXIT_USAGE;
+  }
   if (cmd === "--version" || cmd === "-v") {
     io.stdout(CLI_VERSION + "\n");
-    return 0;
+    return EXIT_OK;
   }
   const handlers: Record<string, (a: readonly string[], o: CliIo) => number | Promise<number>> = {
     build: runBuild,
@@ -297,13 +340,13 @@ export async function runCli(argv: readonly string[], io: CliIo = DEFAULT_IO): P
   };
   const handler = handlers[cmd];
   if (!handler) {
-    io.stderr(`Unknown command: ${cmd}\n`);
-    return 1;
+    io.stderr(`Unknown command: ${cmd}\n\n` + USAGE);
+    return EXIT_USAGE;
   }
   try {
     return await handler(rest, io);
   } catch (err) {
     io.stderr(`Error: ${err instanceof Error ? err.message : String(err)}\n`);
-    return 1;
+    return EXIT_FAILURE;
   }
 }

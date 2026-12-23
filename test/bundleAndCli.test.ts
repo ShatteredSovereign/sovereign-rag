@@ -132,7 +132,7 @@ describe("Bundle verifier, CLI subcommands, feedback, and check-update", () => {
       const helpIo = makeIo();
       expect(await runCli(["--help"], helpIo.io)).toBe(0);
       expect(await runCli(["--version"], helpIo.io)).toBe(0);
-      expect(await runCli(["unknown-cmd"], helpIo.io)).toBe(1);
+      expect(await runCli(["unknown-cmd"], helpIo.io)).toBe(2);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

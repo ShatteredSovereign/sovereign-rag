@@ -6,6 +6,8 @@ Zero runtime dependencies. Zero embeddings, vector databases, or background netw
 
 ![sovereign-rag terminal demo](docs/demo.gif)
 
+**Status: 0.1.0, not yet published to npm.** Install from source as shown below.
+
 ## What It Does
 
 - **Cited Graph Core (`src/graphPort.ts` + `python/graph_port.py`)**: Scoped `(issuer, tenant)` projections where every node and edge carries a SHA-256 + `record#Lline` citation verified against an explicit grant. Missing endpoints stay explicitly marked as `unresolved` across canonical export and replay. TypeScript and Python produce identical byte-for-byte canonical ASCII JSON exports and SHA-256 digests.
@@ -17,49 +19,137 @@ Zero runtime dependencies. Zero embeddings, vector databases, or background netw
   - PDF JSON from `sovereign-pdf-extract` (`\f` page boundaries, page numbers + `review.tier` / `review.flags`)
 - **Read-Only Local Web Viewer (`src/viewer.ts`)**: Binds strictly to `127.0.0.1`, validates incoming `Host` headers against DNS rebinding, enforces `GET`/`HEAD` only (HTTP 405 on mutations), serves zero external assets, and applies `Content-Security-Policy: default-src 'none'; script-src 'self'` with strict HTML escaping.
 
-## CLI Quick Start
+## Install (from source)
 
-```bash
-npx sovereign-rag build docs/policy.md extracted/budget.json extracted/lease.json \
-  --issuer acme --tenant ledger-2026 --revision r1 --out bundle.json
+sovereign-rag is an **ES module package** and needs **Node.js 22.12 or newer**. It is not on npm yet, so build it from a checkout of the source:
 
-npx sovereign-rag check bundle.json
-npx sovereign-rag lookup bundle.json doc:policy
-npx sovereign-rag search bundle.json "audit reserve"
-npx sovereign-rag export bundle.json --out snapshot.json
-npx sovereign-rag replay bundle.json snapshot.json --sha256 <hex>
-npx sovereign-rag serve bundle.json --port 4173
+```sh
+cd sovereign-rag   # a checkout of this repository
+npm ci
+npm run build
+node dist/bin.js --help
 ```
 
-Manual-only update check (the only command that makes a network call):
+To use the `sovereign-rag` command and the library from another project, pack the build and install the tarball there:
 
-```bash
+```sh
+npm pack
+cd ../my-project
+npm install ../sovereign-rag/sovereign-rag-0.1.0.tgz
+npx sovereign-rag --version
+```
+
+The Python reference port (`python/graph_port.py`) needs Python 3.10 or newer and only the standard library.
+
+## Quickstart
+
+```sh
+node dist/bin.js build examples/data/policy.md examples/data/budget.ooxml.json examples/data/lease.pdf.json \
+  --issuer example-co --tenant fy2026 --revision r1 --out bundle.json
+
+node dist/bin.js check bundle.json
+node dist/bin.js lookup bundle.json doc:policy
+node dist/bin.js search bundle.json "audit reserve"
+node dist/bin.js export bundle.json --out snapshot.json
+node dist/bin.js replay bundle.json snapshot.json --sha256 <hex printed by export>
+node dist/bin.js serve bundle.json --port 4173
+```
+
+`node examples/run.mjs` runs this walkthrough end to end on the synthetic files in [examples/](examples/README.md), and `node examples/library.mjs` does the same from code.
+
+## CLI Reference
+
+```
+sovereign-rag <command> [options]
+sovereign-rag --help | -h | --version | -v
+
+build <file...> [--issuer X] [--tenant Y] [--revision R] [--out bundle.json]
+check <bundle.json>
+lookup <bundle.json> <nodeKey> [--limit N] [--offset N]
+search <bundle.json> <query> [--limit N]
+export <bundle.json> [--out snapshot.json]
+replay <bundle.json> <snapshot.json> --sha256 <hex>
+serve <bundle.json> [--port 4173] [--host 127.0.0.1]
+feedback [--kind bug|feature] [--title T] [--summary S] [--repro R]
+check-update [--json]
+```
+
+- `--help`, `-h`, and `<command> --help` or `<command> -h` print the full usage and exit 0.
+- `--version` and `-v` print the version and exit 0.
+- Exit codes: **0** success, **1** the command ran but failed (a file could not be read, `check` found a problem, `replay` rejected a snapshot, `serve` refused a host), **2** usage error (unknown command, missing arguments, no command, or a search query over 2,000 characters).
+
+`check-update` is manual only and is the only command that makes a network call:
+
+```sh
 npx sovereign-rag check-update --json
 ```
 
-Privacy-preserving feedback URL generator (redacts local paths and token shapes):
+## Public API
 
-```bash
+Import from the package entry point. It exports only the library surface, with explicit named exports:
+
+```js
+import { ingestMarkdown, chunkDocument, buildBundle, searchChunks, replayBundleGraph } from "sovereign-rag";
+```
+
+| Area | Exports |
+| --- | --- |
+| Graph core | `Graph`, `Scope`, `Context`, `Citation`, `NodeRecord`, `EdgeRecord`, `canonicalJsonBytes`, `sha256Hex`, `MAX_BYTES`, `MAX_ROWS`, `MAX_PAGE`, and types `CitationPair`, `LookupOptions`, `LookupItem`, `LookupResult` |
+| Documents and results | types `IngestedDocument`, `DocumentSection`, `DocumentLink`, `DocumentFormat`, `DocumentReview`, `ReviewTier`, `ReviewSeverity`, `ReviewFlagSummary`, `Chunk`, `ChunkOptions`, `SearchHit`, `SearchOptions`, `SearchResult`, `QueryTermTrace`, `RagBundle` |
+| Chunking and retrieval | `chunkDocument`, `tokenize`, `searchChunks` |
+| Ingestion adapters | `ingestMarkdown`, `ingestOoxml`, `ingestPdf`, `normalizeExtractorReview`, and their input and output types |
+| Bundles | `buildBundle`, `replayBundleGraph`, `verifyBundle`, and types `BuildBundleOptions`, `BundleCheckReport` |
+
+That is 50 exports in total (21 values and 29 types). The command line, the local web viewer, the update check and the feedback URL builder are internal: they are not exported and may change without notice.
+
+### Module format
+
+The package is an ES module (`"type": "module"`) and is meant to be loaded with `import`. It has no CommonJS build.
+
+## Feedback
+
+`feedback` prints a prefilled GitHub issue URL. It removes local paths and common token shapes from the text you give it, and it does not send anything; you open the URL and submit the issue yourself.
+
+```sh
 npx sovereign-rag feedback --kind bug --title "Issue title" --summary "Details"
 ```
 
-## Verification
+## Development and Testing
 
-```bash
+```sh
 npm ci
-npm run verify
+npm run verify        # type check, lint, tests with coverage, Python tests and conformance, build, tarball smoke test
+npm test              # Vitest only
+npm run test:python   # Python unit tests and python/check_conformance.py
+npm run pack:smoke    # npm pack, install the tarball in an empty project, import and run the CLI
+npm run bench         # benchmark and stress run; rewrites docs/benchmarks.md
 ```
 
-Runs strict TypeScript typecheck, ESLint (`--max-warnings 0`), Vitest with V8 coverage (`>=85%` branches, `>=90%` lines), cross-language TS/Python parity tests, Python `unittest`, and ESM build.
+- TypeScript: strict type check, ESLint with `--max-warnings 0`, and Vitest with V8 coverage (at least 90% lines and statements, 85% branches and functions).
+- Python: `python -m unittest discover -s python -p "test_*.py"` and `python python/check_conformance.py`, which runs the graph conformance vectors against `python/graph_port.py`.
+- Conformance: versioned JSON vectors live in [conformance/](conformance/README.md). `test/conformance.test.ts` checks every case in TypeScript and then runs the Python checker.
+- CI runs all of the above on Linux, macOS and Windows with Node 22 and 24.
 
-Versioned JSON conformance vectors live in [conformance/](conformance/README.md), and the Python reference port passes the graph vectors too. Measured benchmark and stress results, with the one command to reproduce them, are in [docs/benchmarks.md](docs/benchmarks.md).
+Measured benchmark and stress results, with the one command to reproduce them, are in [docs/benchmarks.md](docs/benchmarks.md).
 
 ## Known Limits
 
 - Keyword/BM25 retrieval is lexical, not semantic; synonyms require explicit query terms or graph links.
 - `Graph` enforces single-scope projections and citation integrity, but cannot authenticate callers, discover newer revisions, or verify factual truth outside the cited bytes.
 - The local web viewer is strictly read-only and single-host (`127.0.0.1`); do not expose it behind a public reverse proxy.
+- Not yet published to npm, so there is no `npm install sovereign-rag` yet.
 
 ## License
 
 MIT. Copyright (c) 2026 Tyler Tolbert.
+
+## More from Tyler
+
+Other local-first tools by [Tyler Tolbert](https://github.com/ShatteredSovereign):
+
+- [sovereign-mcp-auditor](https://github.com/ShatteredSovereign/sovereign-mcp-auditor): logs MCP traffic, shows latency and errors per server, and scans local MCP server source
+- [sovereign-repo-guardrails](https://github.com/ShatteredSovereign/sovereign-repo-guardrails): small command-line checks that keep a repository honest: secret scan, dead exports, dependency audit and code-smell ratchets
+- [sovereign-llm-stream-parsers](https://github.com/ShatteredSovereign/sovereign-llm-stream-parsers): dependency-free SSE stream parsers and tool-call accumulation for OpenAI-compatible and Anthropic streaming APIs
+- [sovereign-ooxml-text-extract](https://github.com/ShatteredSovereign/sovereign-ooxml-text-extract): dependency-free text extraction from .docx, .xlsx and .pptx files, with limits against zip bombs
+- [sovereign-pdf-extract](https://github.com/ShatteredSovereign/sovereign-pdf-extract): local-first PDF and offline OCR text extraction with review flags and citations
+- [sovereign-accounting](https://github.com/ShatteredSovereign/sovereign-accounting): bookkeeping core where agents propose entries, code checks them, and only people sign off
