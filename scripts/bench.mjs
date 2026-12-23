@@ -12,6 +12,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir as osTmpdir } from "node:os";
 import { cpus, platform, release, tmpdir, totalmem } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { performance } from "node:perf_hooks";
@@ -35,12 +36,18 @@ const hasProc = existsSync("/proc/self/status");
  * in-process inside a fresh Node child through this tiny bootstrap instead of
  * being spawned with every path on the command line.
  */
+const benchArgFiles = [];
 const cliUrl = new URL("../dist/bin.js", import.meta.url).href;
+let argsFileCounter = 0;
 function cliSpawnArgs(args) {
   const direct = [cli, ...args];
   if (process.platform !== "win32" || direct.join(" ").length < 24000) return direct;
-  const boot = "process.argv=[process.argv[0],process.argv[1],...JSON.parse(process.argv[2])];await import(process.argv[1]);";
-  return ["--input-type=module", "-e", boot, cliUrl, JSON.stringify(args)];
+  // Hand the argument list over in a file so the command line itself stays short.
+  const argsFile = join(osTmpdir(), "sovereign-rag-bench-args-" + String(process.pid) + "-" + String(argsFileCounter++) + ".json");
+  writeFileSync(argsFile, JSON.stringify(args), "utf8");
+  benchArgFiles.push(argsFile);
+  const boot = "const fs=await import('node:fs');process.argv=[process.argv[0],process.argv[1],...JSON.parse(fs.readFileSync(process.argv[2],'utf8'))];await import(process.argv[1]);";
+  return ["--input-type=module", "-e", boot, cliUrl, argsFile];
 }
 
 const work = mkdtempSync(join(tmpdir(), "sovereign-rag-bench-run-"));
@@ -342,4 +349,5 @@ try {
   process.exitCode = failures.length === 0 ? 0 : 1;
 } finally {
   for (const d of cleanup) rmSync(d, { recursive: true, force: true });
+  for (const f of benchArgFiles) rmSync(f, { force: true });
 }
