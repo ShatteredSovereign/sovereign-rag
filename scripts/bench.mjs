@@ -28,6 +28,21 @@ if (!existsSync(cli)) {
 const lib = await import(new URL("../dist/index.js", import.meta.url).href);
 const hasProc = existsSync("/proc/self/status");
 
+
+/**
+ * Cross-platform CLI launcher. Windows caps a command line at 32,767 characters,
+ * so for long argument lists (thousands of input files) the built CLI runs
+ * in-process inside a fresh Node child through this tiny bootstrap instead of
+ * being spawned with every path on the command line.
+ */
+const cliUrl = new URL("../dist/bin.js", import.meta.url).href;
+function cliSpawnArgs(args) {
+  const direct = [cli, ...args];
+  if (process.platform !== "win32" || direct.join(" ").length < 24000) return direct;
+  const boot = "process.argv=[process.argv[0],process.argv[1],...JSON.parse(process.argv[2])];await import(process.argv[1]);";
+  return ["--input-type=module", "-e", boot, cliUrl, JSON.stringify(args)];
+}
+
 const work = mkdtempSync(join(tmpdir(), "sovereign-rag-bench-run-"));
 const cleanup = [work];
 const failures = [];
@@ -39,7 +54,7 @@ function check(ok, label) {
 
 function runCli(args, cwd = work) {
   const t0 = performance.now();
-  const r = spawnSync(process.execPath, [cli, ...args], { cwd, encoding: "utf8", maxBuffer: 512 * 1024 * 1024 });
+  const r = spawnSync(process.execPath, cliSpawnArgs(args), { cwd, encoding: "utf8", maxBuffer: 512 * 1024 * 1024 });
   return { code: r.status, stdout: r.stdout, stderr: r.stderr, ms: performance.now() - t0 };
 }
 
@@ -59,7 +74,7 @@ async function timedCli(args, repeats = 3) {
   const runs = [];
   for (let i = 0; i < repeats; i += 1) {
     const t0 = performance.now();
-    const child = spawn(process.execPath, [cli, ...args], { cwd: work, stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(process.execPath, cliSpawnArgs(args), { cwd: work, stdio: ["ignore", "pipe", "pipe"] });
     const out = [];
     const err = [];
     child.stdout.on("data", (d) => out.push(d));
@@ -284,7 +299,7 @@ try {
   lines.push("# sovereign-rag benchmark and stress report", "");
   lines.push("Reproduce with one command (builds dist/, runs every check below, rewrites this file):", "");
   lines.push("```bash", "npm ci", "npm run bench", "```", "");
-  lines.push("All inputs are synthetic and generated from a fixed seed (" + String(SEED) + ") by scripts/lib/corpus.mjs: about half Markdown, a quarter sovereign-ooxml-text-extract JSON, and a quarter sovereign-pdf-extract JSON (with form-feed page breaks and review flags). Timings are medians of 3 CLI runs and include Node start-up. Peak RSS is the child process peak resident set (VmHWM) sampled from /proc on Linux.", "");
+  lines.push("All inputs are synthetic and generated from a fixed seed (" + String(SEED) + ") by scripts/lib/corpus.mjs: about half Markdown, a quarter sovereign-ooxml-text-extract JSON, and a quarter sovereign-pdf-extract JSON (with form-feed page breaks and review flags). Timings are medians of 3 CLI runs and include Node start-up. Peak RSS is the child process peak resident set (VmHWM) sampled from /proc on Linux. On Windows, a build with thousands of input files would exceed the 32,767-character command-line limit, so argument lists longer than about 24,000 characters run the same built CLI in-process inside a fresh Node child.", "");
   lines.push("## Environment", "");
   lines.push("| Item | Value |", "| --- | --- |");
   lines.push("| OS | " + platform() + " " + release() + " |");

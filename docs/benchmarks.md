@@ -7,7 +7,7 @@ npm ci
 npm run bench
 ```
 
-All inputs are synthetic and generated from a fixed seed (20261222) by scripts/lib/corpus.mjs: about half Markdown, a quarter sovereign-ooxml-text-extract JSON, and a quarter sovereign-pdf-extract JSON (with form-feed page breaks and review flags). Timings are medians of 3 CLI runs and include Node start-up. Peak RSS is the child process peak resident set (VmHWM) sampled from /proc on Linux.
+All inputs are synthetic and generated from a fixed seed (20261222) by scripts/lib/corpus.mjs: about half Markdown, a quarter sovereign-ooxml-text-extract JSON, and a quarter sovereign-pdf-extract JSON (with form-feed page breaks and review flags). Timings are medians of 3 CLI runs and include Node start-up. Peak RSS is the child process peak resident set (VmHWM) sampled from /proc on Linux. On Windows, a build with thousands of input files would exceed the 32,767-character command-line limit, so argument lists longer than about 24,000 characters run the same built CLI in-process inside a fresh Node child.
 
 ## Environment
 
@@ -23,11 +23,11 @@ All inputs are synthetic and generated from a fixed seed (20261222) by scripts/l
 
 | Docs | Input | Chunks | Unresolved edges | build (ms) | build peak RSS (MiB) | build docs/s | search (ms) | check (ms) | export (ms) | replay (ms) |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 100 | 126 KiB | 375 | 26 | 98.2 | 74.8 | 1019 | 87.3 | 84.3 | 97.4 | 123.7 |
-| 1000 | 1263 KiB | 3750 | 266 | 258.1 | 108.0 | 3875 | 167.6 | 138.7 | 140.0 | 146.4 |
-| 5000 | 6320 KiB | 18750 | 1332 | 889.7 | 242.7 | 5620 | 542.0 | 371.5 | 354.7 | 403.9 |
+| 100 | 126 KiB | 375 | 26 | 99.5 | 74.7 | 1005 | 88.3 | 87.6 | 83.0 | 88.0 |
+| 1000 | 1263 KiB | 3750 | 266 | 251.1 | 109.6 | 3983 | 174.9 | 142.4 | 146.1 | 177.2 |
+| 5000 | 6320 KiB | 18750 | 1332 | 862.1 | 242.6 | 5800 | 547.8 | 378.0 | 366.5 | 375.5 |
 
-In-process library timings on the 5000-doc bundle (18750 chunks): BM25 searchChunks median 291.93 ms, replayBundleGraph (digest check + canonical replay) median 103.76 ms.
+In-process library timings on the 5000-doc bundle (18750 chunks): BM25 searchChunks median 298.38 ms, replayBundleGraph (digest check + canonical replay) median 99.91 ms.
 
 ## Determinism
 
@@ -35,7 +35,7 @@ In-process library timings on the 5000-doc bundle (18750 chunks): BM25 searchChu
 
 ## Multi-tenant isolation
 
-- Mixed 7500 chunks from tenant-a and tenant-b (same content, different tenant) and ran 8 queries per scope in 859.2 ms.
+- Mixed 7500 chunks from tenant-a and tenant-b (same content, different tenant) and ran 8 queries per scope in 867.0 ms.
 - Cross-tenant or cross-issuer hits: **0**. Hits returned inside the correct scope: 1600.
 - Exporting the tenant-a graph with the tenant-b context was rejected (scope or snapshot changed).
 
@@ -44,7 +44,7 @@ In-process library timings on the 5000-doc bundle (18750 chunks): BM25 searchChu
 | Case | Result |
 | --- | --- |
 | Oversized search query (2,001 chars) via CLI | rejected, exit 1 |
-| Long query at the limit (repeated terms, under 2,000 chars) | exit 0, 546.4 ms |
+| Long query at the limit (repeated terms, under 2,000 chars) | exit 0, 518.8 ms |
 | Path traversal, control chars, HTML, bidi/zero-width in query | exit 0, treated as plain tokens |
 | Lookup with invalid key (../../etc/passwd) | rejected, exit 1 |
 | Replay snapshot with 1 byte changed (tenant-a to tenant-b) | rejected: snapshot digest mismatch |
@@ -60,7 +60,7 @@ In-process library timings on the 5000-doc bundle (18750 chunks): BM25 searchChu
 | --- | --- |
 | Canonical export bytes identical | yes (741870 bytes, 5000 nodes, 1332 edges) |
 | SHA-256 digest identical | yes (2c31ca0a7c40c7464f8b3c750194a01203c622ee318eb7e44cc4c1a6e720feff) |
-| Python build + export + replay | 15.46 ms in-process (397.7 ms including interpreter start) |
+| Python build + export + replay | 22.08 ms in-process (403.1 ms including interpreter start) |
 
 ## Limits
 
