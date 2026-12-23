@@ -30,7 +30,7 @@ function runPythonExport(scenario: ParityScenario): { hex: string; sha256: strin
     "import hashlib, json, sys",
     `sys.path.insert(0, ${JSON.stringify(PYTHON_DIR)})`,
     "from graph_port import Citation, Context, Edge, Graph, Node, Scope",
-    "spec = json.loads(sys.stdin.read())",
+    "spec = json.loads(sys.stdin.buffer.read().decode('utf-8'))",
     "scope = Scope(spec['issuer'], spec['tenant'])",
     "allowed = frozenset(Citation(d, a) for d, a in spec['allowed'])",
     "ctx = Context(scope, spec['revision'], allowed)",
@@ -122,7 +122,7 @@ describe("Cross-language parity: TypeScript src/graphPort.ts <-> python/graph_po
     const tsBytes = canonicalJsonBytes(payload);
     const pyScript = [
       "import json, sys",
-      "obj = json.loads(sys.stdin.read())",
+      "obj = json.loads(sys.stdin.buffer.read().decode('utf-8'))",
       "raw = json.dumps(obj, sort_keys=True, separators=(',', ':'), allow_nan=False).encode('ascii')",
       "print(raw.hex())",
     ].join("\n");

@@ -18,6 +18,7 @@ import { dirname, join, resolve } from "node:path";
 import { performance } from "node:perf_hooks";
 import { fileURLToPath } from "node:url";
 import { writeCorpus } from "./lib/corpus.mjs";
+import { escapeMarkdownCell } from "./lib/markdownCell.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const cli = join(root, "dist", "bin.js");
@@ -331,7 +332,7 @@ try {
   lines.push("- Exporting the tenant-a graph with the tenant-b context was " + (graphCrossTenantRejected ? "rejected (scope or snapshot changed)" : "NOT rejected") + ".", "");
   lines.push("## Hostile and adversarial inputs", "");
   lines.push("| Case | Result |", "| --- | --- |");
-  for (const h of hostile) lines.push("| " + h.name + " | " + h.result.replace(/\|/g, "\\|") + " |");
+  for (const h of hostile) lines.push("| " + h.name + " | " + escapeMarkdownCell(h.result) + " |");
   lines.push("| Unresolved links preserved through export/replay | " + String(scale[scale.length - 1].unresolved) + " unresolved edges kept in the canonical export and replayed |", "");
   lines.push("## Cross-language parity (TypeScript vs python/graph_port.py)", "");
   lines.push("| Check | Result |", "| --- | --- |");
