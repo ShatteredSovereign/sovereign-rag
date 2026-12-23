@@ -1,8 +1,31 @@
 # sovereign-rag
 
-> Local-first cited knowledge graph, deterministic chunking, Okapi BM25 keyword retrieval, and a read-only local web viewer, with byte-for-byte TypeScript and Python parity. Zero runtime dependencies. ES module package, Node.js 22.12 or newer. Not yet published to npm.
+> Local RAG without embeddings or a vector database: local-first cited knowledge graph, deterministic chunking, Okapi BM25 keyword retrieval, and a read-only local web viewer, with byte-for-byte TypeScript and Python parity. Zero runtime dependencies. ES module package, Node.js 22.12 or newer. Not yet published to npm.
 
 Documents (Markdown, plain text, and JSON from sovereign-ooxml-text-extract and sovereign-pdf-extract) are ingested with citations of the form SHA-256 plus `record#Lline`. The graph keeps every node and edge inside one `(issuer, tenant)` scope and marks missing endpoints as unresolved. Retrieval is lexical BM25 with a per-term query trace.
+
+## When to use
+
+- You want local retrieval-augmented generation (RAG) over documents without embeddings, a vector database or network calls, using keyword (BM25) search.
+- You need every retrieved chunk and graph node to carry a citation back to the exact source bytes (SHA-256 plus record and line).
+- You need deterministic output: the same input gives the same chunk IDs, canonical JSON exports and SHA-256 digests, in TypeScript and in the Python reference port.
+
+## When not to use
+
+- You need semantic or synonym matching: BM25 is lexical, so synonyms need explicit query terms or graph links.
+- You need a hosted or multi-user service: the viewer binds to 127.0.0.1 only and is read-only.
+- You need proof that content is true or that a caller is authentic: the graph checks citations against the cited bytes, not factual truth or identity.
+
+## Install and minimal example
+
+Not on npm yet. From a checkout of the source:
+
+```sh
+npm ci
+npm run build
+node dist/bin.js build examples/data/policy.md --issuer example-co --tenant fy2026 --revision r1 --out bundle.json
+node dist/bin.js search bundle.json "audit reserve"
+```
 
 ## Start here
 
@@ -13,6 +36,13 @@ Documents (Markdown, plain text, and JSON from sovereign-ooxml-text-extract and 
 - [Changelog](CHANGELOG.md)
 - [Security policy](SECURITY.md)
 
+## Supported formats and limits
+
+- Inputs to `build`: Markdown, plain text (.txt), and JSON written by sovereign-ooxml-text-extract or sovereign-pdf-extract.
+- BM25 is lexical, not semantic.
+- The graph cannot authenticate callers or verify factual truth outside the cited bytes.
+- The viewer binds to 127.0.0.1 only and is read-only.
+
 ## Public library API (entry point `sovereign-rag`)
 
 - Graph core: `Graph`, `Scope`, `Context`, `Citation`, `NodeRecord`, `EdgeRecord`, `canonicalJsonBytes`, `sha256Hex`
@@ -22,14 +52,17 @@ Documents (Markdown, plain text, and JSON from sovereign-ooxml-text-extract and 
 
 The command line, the local viewer, the update check and the feedback URL builder are internal and not exported.
 
-## Command line
+## CLI flags and exit codes
 
 - `sovereign-rag build | check | lookup | search | export | replay | serve | feedback | check-update`
 - `--help`, `-h` and `<command> --help` print full usage; `--version` and `-v` print the version
 - Exit codes: 0 success, 1 the command ran but failed, 2 usage error
 
-## Limits
+## Sibling packages
 
-- BM25 is lexical, not semantic.
-- The graph cannot authenticate callers or verify factual truth outside the cited bytes.
-- The viewer binds to 127.0.0.1 only and is read-only.
+- [sovereign-mcp-auditor](https://github.com/ShatteredSovereign/sovereign-mcp-auditor): MCP traffic inspector for VS Code and Grok Build, and a read-only scan of MCP configs and local server source.
+- [sovereign-llm-stream-parsers](https://github.com/ShatteredSovereign/sovereign-llm-stream-parsers): SSE stream parsers for OpenAI-compatible and Anthropic APIs, with tool-call accumulation and a partial-JSON reader.
+- [sovereign-ooxml-text-extract](https://github.com/ShatteredSovereign/sovereign-ooxml-text-extract): plain text from .docx, .xlsx and .pptx files, with no runtime dependencies and limits on hostile archives.
+- [sovereign-repo-guardrails](https://github.com/ShatteredSovereign/sovereign-repo-guardrails): secret scan, unused exports, dependency audit and code-smell ratchets for a repository.
+- [sovereign-pdf-extract](https://github.com/ShatteredSovereign/sovereign-pdf-extract): local-first PDF text extraction with optional offline OCR and deterministic review flags.
+- [sovereign-accounting](https://github.com/ShatteredSovereign/sovereign-accounting): local-first double-entry bookkeeping CLI where agents propose, code checks, and only people sign.

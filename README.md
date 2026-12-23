@@ -1,6 +1,6 @@
 # sovereign-rag
 
-Local-first cited knowledge graph, deterministic chunking, Okapi BM25 keyword retrieval, and read-only local web viewer with byte-for-byte TypeScript and Python parity.
+Local RAG without embeddings or a vector database: a local-first cited knowledge graph, deterministic chunking, Okapi BM25 keyword retrieval and a read-only local web viewer, with byte-for-byte TypeScript and Python parity.
 
 Zero runtime dependencies. Zero embeddings, vector databases, or background network calls.
 

@@ -13,6 +13,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - `npm run pack:smoke`: packs the tarball, checks its file list, installs it into an empty project, imports the library and runs the CLI through its exit codes.
 
 ### Changed
+- Package description leads with `Local RAG without embeddings or a vector database`. Keywords drop the vague `audit` and add `retrieval`, `keyword-search`, `typescript`, `nodejs`, `python` and `zero-dependency`.
+- README: the opening sentence uses the same wording as the description.
+- `llms.txt`: adds When to use, When not to use (lexical BM25, not semantic), install from source with a minimal example, supported formats, and sibling packages.
 
 - **Breaking (before first publish):** the package entry point `sovereign-rag` now uses explicit named exports. It no longer re-exports the command line (`runCli`, `CLI_VERSION`, `CliIo`), the local web viewer (`startViewerServer`, `escapeHtml`, `ViewerOptions`, `ViewerHandle`), the update check (`checkForUpdate`, `compareSemver`, `CheckUpdateResult`, `RegistryFetcher`) or the feedback URL builder (`buildFeedbackUrl`, `redactSensitiveText`, `FeedbackKind`, `FeedbackInput`). Those stay internal to the CLI.
 - CLI exit codes now match the other sovereign command-line tools: 0 success, 1 the command ran but failed (unreadable file, failed check, refused host), 2 usage error. Unknown commands, missing arguments, a search query over 2,000 characters and running with no command now exit 2 instead of 1 or 0.
