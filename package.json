@@ -44,7 +44,7 @@
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:python": "python3 -m unittest discover -s python -p 'test_*.py' -v && python3 python/check_conformance.py",
+    "test:python": "node scripts/run-python.mjs -m unittest discover -s python -p 'test_*.py' -v && node scripts/run-python.mjs python/check_conformance.py",
     "verify": "npm run typecheck && npm run lint && npm run test:coverage && npm run test:python && npm run build",
     "prepublishOnly": "npm run verify",
     "bench": "npm run build && node scripts/bench.mjs",
