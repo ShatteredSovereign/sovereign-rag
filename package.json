@@ -1,0 +1,69 @@
+{
+  "name": "sovereign-rag",
+  "version": "0.1.0",
+  "description": "Local-first cited knowledge graph, deterministic chunking, BM25 keyword retrieval, and read-only local web viewer with cross-language Python parity.",
+  "license": "MIT",
+  "author": "Tyler Tolbert",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "sovereign-rag": "./dist/bin.js"
+  },
+  "files": [
+    "dist",
+    "python/graph_port.py",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "sideEffects": false,
+  "keywords": [
+    "rag",
+    "knowledge-graph",
+    "bm25",
+    "citations",
+    "deterministic",
+    "local-first",
+    "offline",
+    "audit",
+    "ooxml",
+    "pdf"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:python": "python3 -m unittest discover -s python -p 'test_*.py' -v",
+    "verify": "npm run typecheck && npm run lint && npm run test:coverage && npm run test:python && npm run build",
+    "prepublishOnly": "npm run verify"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.8",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.17.0",
+    "eslint-plugin-jsdoc": "^65.8.5",
+    "typescript": "^5.4.0",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ShatteredSovereign/sovereign-rag.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ShatteredSovereign/sovereign-rag/issues"
+  },
+  "homepage": "https://github.com/ShatteredSovereign/sovereign-rag#readme"
+}

@@ -1,0 +1,21 @@
+name: Bug Report
+description: Report a defect in sovereign-rag
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe the bug and expected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction
+      description: Minimal synthetic input or CLI command that reproduces the issue.
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Node version, and sovereign-rag version.

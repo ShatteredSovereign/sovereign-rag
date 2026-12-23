@@ -1,0 +1,11 @@
+name: Feature Request
+description: Propose a new capability for sovereign-rag
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Proposal
+      description: What problem does this solve and what should the interface look like?
+    validations:
+      required: true
