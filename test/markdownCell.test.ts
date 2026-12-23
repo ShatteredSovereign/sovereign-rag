@@ -46,11 +46,6 @@ describe("escapeMarkdownCell (benchmark report table cells)", () => {
     },
   );
 
-  it("shows the old pipe-only escape let a backslash-pipe break out of the cell", () => {
-    const old = "a\\|b".replace(/\|/g, "\\|");
-    expect(splitCells("| case | " + old + " |").length).toBeGreaterThan(4);
-  });
-
   it("is what scripts/bench.mjs uses for the hostile-input table", () => {
     const bench = readFileSync(new URL("../scripts/bench.mjs", import.meta.url), "utf8");
     expect(bench).toContain("escapeMarkdownCell(h.result)");
