@@ -2,7 +2,9 @@
  * OOXML ingestion adapter for \`sovereign-ooxml-text-extract\` v0.3.0 JSON output.
  *
  * Preserves sheet, slide, and section boundaries along with deterministic
- * \`review.tier\` and \`review.flags\`.
+ * \`review.tier\` and \`review.flags\`. A partial read reported by \`truncated\`,
+ * \`entryLimitReached\` or \`skippedEntries\` is recorded as a \`review_required\`
+ * flag even when the optional extractor \`review\` report is absent.
  *
  * @packageDocumentation
  */
@@ -10,6 +12,7 @@
 import { canonicalJsonBytes, sha256Hex } from "../graphPort.js";
 import type { DocumentSection, IngestedDocument } from "../types.js";
 import { normalizeExtractorReview, type RawExtractorReviewReport } from "./reviewHelper.js";
+import { mergeOoxmlReview, ooxmlPartialExtractionFlags } from "./ooxmlPartial.js";
 
 const SECTION_MARKER_RE = /^(?:---\s*(?:Sheet|Slide|Section):\s*(.+?)\s*---|\[(?:Sheet|Slide)\s+([^\]]+)\]|#{1,6}\s+(.+))$/i;
 
@@ -21,6 +24,11 @@ export interface OoxmlExtractorOutput {
   truncated?: boolean;
   /** Whether \`maxEntries\` was reached. */
   entryLimitReached?: boolean;
+  /**
+   * Entries that matched but could not be read, as \`{ name, reason }\` objects.
+   * A non-empty array means the text is partial.
+   */
+  skippedEntries?: readonly unknown[];
   /** Optional deterministic fidelity review report. */
   review?: RawExtractorReviewReport;
 }
@@ -82,7 +90,10 @@ export function ingestOoxml(input: OoxmlIngestInput): IngestedDocument {
   const text = input.extraction.text.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
   const lines = text.split("\n");
   const digest = input.sourceDigest ?? sha256Hex(canonicalJsonBytes(input.extraction));
-  const review = normalizeExtractorReview(input.extraction.review);
+  const review = mergeOoxmlReview(
+    normalizeExtractorReview(input.extraction.review),
+    ooxmlPartialExtractionFlags(input.extraction),
+  );
 
   const doc: IngestedDocument = {
     docKey: input.docKey,
