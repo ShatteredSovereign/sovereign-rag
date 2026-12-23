@@ -4,6 +4,10 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Fixed
+
+- OOXML ingestion: a partial extraction reported by `truncated`, `entryLimitReached` or a non-empty `skippedEntries` now marks the document and every chunk `review_required`, with one flag per diagnostic (`output_truncated`, `entry_limit_reached`, `part_skipped`, the same codes the extractor's own review report uses). Before, these diagnostics were ignored unless the optional extractor `review` report was present, so partial text could be indexed, retrieved and exported with no review flag. The flags carry through chunking, BM25 search hits and the bundle export. Extractor review flags and an explicit `review_required` keep working as before, a flag the extractor review already reports is not duplicated, and a complete extraction (`truncated: false`, `entryLimitReached: false`, `skippedEntries: []`) is unchanged. Malformed diagnostic values fail closed to `review_required`. Known gap: the PDF adapter does not yet map `sovereign-pdf-extract`'s `truncated` or `skippedPages` diagnostics the same way.
+
 ### Added
 
 - `CHANGELOG.md`, now also shipped in the npm tarball.
