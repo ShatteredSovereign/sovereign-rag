@@ -3,9 +3,10 @@
  *
  * Security invariants:
  * - Binds strictly to `127.0.0.1` (refuses `0.0.0.0`, `::`, or any non-loopback host).
+ * - Validates incoming `Host` header against `127.0.0.1:<port>` / `localhost:<port>` to block DNS rebinding.
  * - Zero external CDNs, fonts, scripts, or network calls.
  * - Read-only: rejects non-GET/HEAD requests with HTTP 405.
- * - Strict Content-Security-Policy and HTML escaping on all rendered output.
+ * - Strict Content-Security-Policy (`script-src 'self'`, no inline scripts) and HTML escaping on all rendered output.
  *
  * @packageDocumentation
  */
@@ -17,16 +18,35 @@ import type { Context, Graph } from "./graphPort.js";
 import { searchChunks } from "./retriever.js";
 import type { RagBundle } from "./types.js";
 
+const MAX_QUERY_CHARS = 2000;
+
 const CSP_HEADER = [
   "default-src 'none'",
   "style-src 'unsafe-inline'",
-  "script-src 'unsafe-inline'",
+  "script-src 'self'",
   "img-src 'none'",
   "connect-src 'self'",
   "base-uri 'none'",
   "form-action 'none'",
   "frame-ancestors 'none'",
 ].join("; ");
+
+const APP_JS = [
+  'const out = document.getElementById("out");',
+  'const form = document.getElementById("search-form");',
+  'if (form) form.addEventListener("submit", async (e) => {',
+  "  e.preventDefault();",
+  '  const q = document.getElementById("q")?.value ?? "";',
+  '  const r = await fetch("/api/search?q=" + encodeURIComponent(q));',
+  "  if (out) out.textContent = JSON.stringify(await r.json(), null, 2);",
+  "});",
+  'for (const b of document.querySelectorAll(".lookup-btn")) {',
+  '  b.addEventListener("click", async () => {',
+  '    const r = await fetch("/api/lookup?key=" + encodeURIComponent(b.dataset.key || ""));',
+  "    if (out) out.textContent = JSON.stringify(await r.json(), null, 2);",
+  "  });",
+  "}",
+].join("\n");
 
 /** Options for starting the read-only local web viewer. */
 export interface ViewerOptions {
@@ -73,7 +93,23 @@ function sendJson(res: ServerResponse, status: number, payload: unknown): void {
   res.end(JSON.stringify(payload));
 }
 
-function renderListSections(bundle: RagBundle, graph: Graph, context: Context): {
+function isAllowedHostHeader(hostHeader: string | undefined, boundPort: number): boolean {
+  if (!hostHeader) return false;
+  const normalized = hostHeader.trim().toLowerCase();
+  const portStr = String(boundPort);
+  return (
+    normalized === `127.0.0.1:${portStr}` ||
+    normalized === `localhost:${portStr}` ||
+    normalized === "127.0.0.1" ||
+    normalized === "localhost"
+  );
+}
+
+function renderListSections(
+  bundle: RagBundle,
+  graph: Graph,
+  context: Context,
+): {
   nodes: string[];
   nodeRows: string;
   unresolvedCount: number;
@@ -85,25 +121,44 @@ function renderListSections(bundle: RagBundle, graph: Graph, context: Context): 
   const unresolved = graph.unresolvedEdges(context);
   const flaggedDocs = bundle.documents.filter((d) => d.review && d.review.flags.length > 0);
   const nodeRows = nodes
-    .map((k) => `<li><code>${escapeHtml(k)}</code> <button data-key="${escapeHtml(k)}" class="lookup-btn">Inspect</button></li>`)
+    .map(
+      (k) =>
+        `<li><code>${escapeHtml(k)}</code> <button data-key="${escapeHtml(k)}" class="lookup-btn">Inspect</button></li>`,
+    )
     .join("");
   const unresolvedRows =
     unresolved.length === 0
       ? "<p>No unresolved links.</p>"
-      : `<ul>${unresolved.map((u) => `<li><code>${escapeHtml(u.source)}</code> --[${escapeHtml(u.relation)}]--> <code>${escapeHtml(u.target)}</code> (missing: ${escapeHtml(u.missing.join(", "))})</li>`).join("")}</ul>`;
+      : `<ul>${unresolved
+          .map(
+            (u) =>
+              `<li><code>${escapeHtml(u.source)}</code> --[${escapeHtml(u.relation)}]--> <code>${escapeHtml(u.target)}</code> (missing: ${escapeHtml(u.missing.join(", "))})</li>`,
+          )
+          .join("")}</ul>`;
   const flagRows =
     flaggedDocs.length === 0
       ? "<p>No review flags.</p>"
-      : `<ul>${flaggedDocs.map((d) => {
-          const flags = (d.review?.flags ?? []).map((f) => `[${escapeHtml(f.severity)}] ${escapeHtml(f.code)}: ${escapeHtml(f.message)}`).join("; ");
-          return `<li><strong>${escapeHtml(d.docKey)}</strong> (${escapeHtml(d.review?.tier ?? "clean")}): ${flags}</li>`;
-        }).join("")}</ul>`;
-  return { nodes, nodeRows, unresolvedCount: unresolved.length, unresolvedRows, flaggedCount: flaggedDocs.length, flagRows };
+      : `<ul>${flaggedDocs
+          .map((d) => {
+            const flags = (d.review?.flags ?? [])
+              .map((f) => `[${escapeHtml(f.severity)}] ${escapeHtml(f.code)}: ${escapeHtml(f.message)}`)
+              .join("; ");
+            return `<li><strong>${escapeHtml(d.docKey)}</strong> (${escapeHtml(d.review?.tier ?? "clean")}): ${flags}</li>`;
+          })
+          .join("")}</ul>`;
+  return {
+    nodes,
+    nodeRows,
+    unresolvedCount: unresolved.length,
+    unresolvedRows,
+    flaggedCount: flaggedDocs.length,
+    flagRows,
+  };
 }
 
 function renderIndexHtml(bundle: RagBundle, graph: Graph, context: Context): string {
-  const { nodes, nodeRows, unresolvedCount, unresolvedRows, flaggedCount, flagRows } = renderListSections(bundle, graph, context);
-
+  const { nodes, nodeRows, unresolvedCount, unresolvedRows, flaggedCount, flagRows } =
+    renderListSections(bundle, graph, context);
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -130,21 +185,7 @@ button{padding:0.4rem 0.7rem;cursor:pointer}
 ${unresolvedRows}
 <h2>Review Flags (${String(flaggedCount)} flagged docs)</h2>
 ${flagRows}
-<script>
-const out=document.getElementById("out");
-document.getElementById("search-form").addEventListener("submit",async(e)=>{
-  e.preventDefault();
-  const q=document.getElementById("q").value;
-  const r=await fetch("/api/search?q="+encodeURIComponent(q));
-  out.textContent=JSON.stringify(await r.json(),null,2);
-});
-for(const b of document.querySelectorAll(".lookup-btn")){
-  b.addEventListener("click",async()=>{
-    const r=await fetch("/api/lookup?key="+encodeURIComponent(b.dataset.key||""));
-    out.textContent=JSON.stringify(await r.json(),null,2);
-  });
-}
-</script>
+<script src="/app.js" defer></script>
 </body>
 </html>`;
 }
@@ -191,11 +232,54 @@ function handleApiRoute(
   }
   if (url.pathname === "/api/search") {
     const q = url.searchParams.get("q") ?? "";
+    if (q.length > MAX_QUERY_CHARS) {
+      sendJson(res, 400, { error: `query exceeds maximum length of ${String(MAX_QUERY_CHARS)} characters` });
+      return;
+    }
     const result = searchChunks(bundle.chunks, q, {
       issuer: bundle.scope[0],
       tenant: bundle.scope[1],
     });
     sendJson(res, 200, result);
+    return;
+  }
+  sendJson(res, 404, { error: "not found" });
+}
+
+function dispatchViewerRequest(
+  req: IncomingMessage,
+  res: ServerResponse,
+  boundPort: number,
+  indexHtml: string,
+  bundle: RagBundle,
+  graph: Graph,
+  context: Context,
+): void {
+  if (!isAllowedHostHeader(req.headers.host, boundPort)) {
+    sendJson(res, 403, { error: "forbidden host header" });
+    return;
+  }
+  const method = req.method ?? "GET";
+  if (method !== "GET" && method !== "HEAD") {
+    res.setHeader("Allow", "GET, HEAD");
+    sendJson(res, 405, { error: "read-only viewer allows GET and HEAD only" });
+    return;
+  }
+  const url = new URL(req.url ?? "/", "http://127.0.0.1");
+  if (url.pathname === "/") {
+    setSecurityHeaders(res, "text/html; charset=utf-8");
+    res.statusCode = 200;
+    res.end(method === "HEAD" ? undefined : indexHtml);
+    return;
+  }
+  if (url.pathname === "/app.js") {
+    setSecurityHeaders(res, "application/javascript; charset=utf-8");
+    res.statusCode = 200;
+    res.end(method === "HEAD" ? undefined : APP_JS);
+    return;
+  }
+  if (url.pathname.startsWith("/api/")) {
+    handleApiRoute(url, bundle, graph, context, res);
     return;
   }
   sendJson(res, 404, { error: "not found" });
@@ -216,26 +300,10 @@ export async function startViewerServer(
   const port = options.port ?? 4173;
   const { context, graph } = replayBundleGraph(bundle);
   const indexHtml = renderIndexHtml(bundle, graph, context);
+  let boundPort = port;
 
   const server = createServer((req: IncomingMessage, res: ServerResponse) => {
-    const method = req.method ?? "GET";
-    if (method !== "GET" && method !== "HEAD") {
-      res.setHeader("Allow", "GET, HEAD");
-      sendJson(res, 405, { error: "read-only viewer allows GET and HEAD only" });
-      return;
-    }
-    const url = new URL(req.url ?? "/", "http://127.0.0.1");
-    if (url.pathname === "/") {
-      setSecurityHeaders(res, "text/html; charset=utf-8");
-      res.statusCode = 200;
-      res.end(method === "HEAD" ? undefined : indexHtml);
-      return;
-    }
-    if (url.pathname.startsWith("/api/")) {
-      handleApiRoute(url, bundle, graph, context, res);
-      return;
-    }
-    sendJson(res, 404, { error: "not found" });
+    dispatchViewerRequest(req, res, boundPort, indexHtml, bundle, graph, context);
   });
 
   await new Promise<void>((resolve, reject) => {
@@ -247,6 +315,7 @@ export async function startViewerServer(
   });
 
   const addr = server.address() as AddressInfo;
+  boundPort = addr.port;
   return {
     server,
     port: addr.port,

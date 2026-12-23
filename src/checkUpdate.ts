@@ -25,7 +25,7 @@ export interface CheckUpdateResult {
 export type RegistryFetcher = (url: string) => Promise<{ ok: boolean; status: number; json: () => Promise<unknown> }>;
 
 function parseSemver(version: string): readonly [number, number, number] | null {
-  const m = /^(d+).(d+).(d+)/.exec(version.trim());
+  const m = /^(\d+)\.(\d+)\.(\d+)/.exec(version.trim());
   if (!m?.[1] || !m[2] || !m[3]) return null;
   return [Number(m[1]), Number(m[2]), Number(m[3])];
 }

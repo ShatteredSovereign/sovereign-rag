@@ -152,6 +152,10 @@ function runSearch(args: readonly string[], io: CliIo): number {
     io.stderr("Usage: sovereign-rag search <bundle.json> <query> [--limit N]\n");
     return 1;
   }
+  if (query.length > 2000) {
+    io.stderr("Error: search query exceeds maximum length of 2000 characters\n");
+    return 1;
+  }
   const bundle = readBundleFile(bundlePath);
   const limit = flags.has("limit") ? Number(flags.get("limit")) : 10;
   const result = searchChunks(bundle.chunks, query, {

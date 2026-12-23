@@ -8,6 +8,7 @@ import {
   Graph,
   NodeRecord,
   Scope,
+  canonicalJsonBytes,
   sha256Hex,
 } from "../src/graphPort.js";
 
@@ -115,4 +116,20 @@ describe("Cross-language parity: TypeScript src/graphPort.ts <-> python/graph_po
       expect(sha256Hex(replayedInTs.export(ctx))).toBe(py.sha256);
     });
   }
+
+  it("matches Python json.dumps byte-for-byte on control characters and non-ASCII unicode (GEM-1)", () => {
+    const payload = { text: "line1\nline2\t\"quoted\"\rcafé — 日本語", nested: [true, false, null, 42] };
+    const tsBytes = canonicalJsonBytes(payload);
+    const pyScript = [
+      "import json, sys",
+      "obj = json.loads(sys.stdin.read())",
+      "raw = json.dumps(obj, sort_keys=True, separators=(',', ':'), allow_nan=False).encode('ascii')",
+      "print(raw.hex())",
+    ].join("\n");
+    const pyHex = execFileSync(PYTHON_CMD, ["-c", pyScript], {
+      input: JSON.stringify(payload),
+      encoding: "utf8",
+    }).trim();
+    expect(Buffer.from(tsBytes).toString("hex")).toBe(pyHex);
+  });
 });
