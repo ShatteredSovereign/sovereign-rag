@@ -2,7 +2,9 @@
  * PDF ingestion adapter for \`sovereign-pdf-extract\` JSON output.
  *
  * Preserves form-feed (\`\\f\`) page boundaries, 1-based page numbers, and
- * deterministic \`review.tier\` and \`review.flags\`.
+ * deterministic \`review.tier\` and \`review.flags\`. A partial read reported by
+ * \`truncated\`, \`pageLimitReached\` or \`skippedPages\` is recorded as a
+ * \`review_required\` flag even when the optional extractor \`review\` report is absent.
  *
  * @packageDocumentation
  */
@@ -10,6 +12,8 @@
 import { canonicalJsonBytes, sha256Hex } from "../graphPort.js";
 import type { DocumentSection, IngestedDocument } from "../types.js";
 import { normalizeExtractorReview, type RawExtractorReviewReport } from "./reviewHelper.js";
+import { mergePartialReview } from "./partialReview.js";
+import { pdfPartialExtractionFlags } from "./pdfPartial.js";
 
 /** Optional per-page entry from \`sovereign-pdf-extract\` JSON output. */
 export interface PdfExtractorPage {
@@ -27,6 +31,15 @@ export interface PdfExtractorOutput {
   text?: string;
   /** Optional structured per-page array. */
   pages?: readonly PdfExtractorPage[];
+  /** Whether output was truncated by \`maxOutputChars\` (also set on a sandbox \`budget_exceeded\` failure). */
+  truncated?: boolean;
+  /** Whether \`maxPages\` stopped extraction before the last page. */
+  pageLimitReached?: boolean;
+  /**
+   * Pages that timed out, errored, or hit budget, as \`{ page, reason }\` objects.
+   * A non-empty array means the text is partial.
+   */
+  skippedPages?: readonly unknown[];
   /** Optional deterministic fidelity review report. */
   review?: RawExtractorReviewReport;
 }
@@ -100,7 +113,10 @@ export function ingestPdf(input: PdfIngestInput): IngestedDocument {
   }
 
   const digest = input.sourceDigest ?? sha256Hex(canonicalJsonBytes(extraction));
-  const review = normalizeExtractorReview(extraction.review);
+  const review = mergePartialReview(
+    normalizeExtractorReview(extraction.review),
+    pdfPartialExtractionFlags(extraction),
+  );
   const doc: IngestedDocument = {
     docKey: input.docKey,
     issuer: input.issuer,
