@@ -1,0 +1,167 @@
+{
+  "conformanceVersion": "1.0",
+  "suite": "sovereign-rag",
+  "cases": [
+    {
+      "id": "graph-export-resolved",
+      "category": "happy",
+      "description": "Canonical export and SHA-256 of a resolved two-node graph",
+      "input": "cases/graph-export-resolved/input.json",
+      "expected": "cases/graph-export-resolved/expected.json"
+    },
+    {
+      "id": "graph-export-unresolved-links",
+      "category": "happy",
+      "description": "Missing edge endpoints stay listed as unresolved in the canonical export",
+      "input": "cases/graph-export-unresolved-links/input.json",
+      "expected": "cases/graph-export-unresolved-links/expected.json"
+    },
+    {
+      "id": "graph-lookup-paged",
+      "category": "edge",
+      "description": "Paged one-hop lookup returns a stable page and next_offset",
+      "input": "cases/graph-lookup-paged/input.json",
+      "expected": "cases/graph-lookup-paged/expected.json"
+    },
+    {
+      "id": "graph-replay-clean",
+      "category": "happy",
+      "description": "Replay of the canonical snapshot pinned to its SHA-256 reproduces identical bytes",
+      "input": "cases/graph-replay-clean/input.json",
+      "expected": "cases/graph-replay-clean/expected.json"
+    },
+    {
+      "id": "graph-replay-hostile-byte-flip",
+      "category": "hostile",
+      "description": "One changed byte in the snapshot is rejected by the external digest pin",
+      "input": "cases/graph-replay-hostile-byte-flip/input.json",
+      "expected": "cases/graph-replay-hostile-byte-flip/expected.json"
+    },
+    {
+      "id": "graph-replay-hostile-pretty-printed",
+      "category": "hostile",
+      "description": "Re-formatted snapshot with its own matching digest is rejected as noncanonical",
+      "input": "cases/graph-replay-hostile-pretty-printed/input.json",
+      "expected": "cases/graph-replay-hostile-pretty-printed/expected.json"
+    },
+    {
+      "id": "graph-replay-hostile-hidden-unresolved",
+      "category": "hostile",
+      "description": "Snapshot rewritten to hide unresolved endpoints is rejected even with a recomputed digest",
+      "input": "cases/graph-replay-hostile-hidden-unresolved/input.json",
+      "expected": "cases/graph-replay-hostile-hidden-unresolved/expected.json"
+    },
+    {
+      "id": "graph-replay-hostile-other-tenant",
+      "category": "hostile",
+      "description": "Replaying a snapshot under another tenant's context is rejected",
+      "input": "cases/graph-replay-hostile-other-tenant/input.json",
+      "expected": "cases/graph-replay-hostile-other-tenant/expected.json"
+    },
+    {
+      "id": "graph-export-hostile-scope-mismatch",
+      "category": "hostile",
+      "description": "A node from another tenant cannot enter the graph",
+      "input": "cases/graph-export-hostile-scope-mismatch/input.json",
+      "expected": "cases/graph-export-hostile-scope-mismatch/expected.json"
+    },
+    {
+      "id": "graph-export-hostile-citation-not-allowed",
+      "category": "hostile",
+      "description": "A node whose citation is not in the allowed grant is rejected",
+      "input": "cases/graph-export-hostile-citation-not-allowed/input.json",
+      "expected": "cases/graph-export-hostile-citation-not-allowed/expected.json"
+    },
+    {
+      "id": "ingest-markdown-headings-links",
+      "category": "happy",
+      "description": "Markdown ingestion records heading sections, line ranges, and wiki links",
+      "input": "cases/ingest-markdown-headings-links/input.json",
+      "expected": "cases/ingest-markdown-headings-links/expected.json"
+    },
+    {
+      "id": "ingest-ooxml-sheets-review",
+      "category": "happy",
+      "description": "OOXML extractor JSON keeps sheet sections and review tier/flags",
+      "input": "cases/ingest-ooxml-sheets-review/input.json",
+      "expected": "cases/ingest-ooxml-sheets-review/expected.json"
+    },
+    {
+      "id": "ingest-pdf-page-breaks-review",
+      "category": "happy",
+      "description": "PDF extractor JSON splits on form feeds into numbered pages and keeps review flags",
+      "input": "cases/ingest-pdf-page-breaks-review/input.json",
+      "expected": "cases/ingest-pdf-page-breaks-review/expected.json"
+    },
+    {
+      "id": "ingest-hostile-ooxml-missing-text",
+      "category": "hostile",
+      "description": "OOXML payload without string text is rejected",
+      "input": "cases/ingest-hostile-ooxml-missing-text/input.json",
+      "expected": "cases/ingest-hostile-ooxml-missing-text/expected.json"
+    },
+    {
+      "id": "chunk-markdown-sections",
+      "category": "happy",
+      "description": "Deterministic chunk IDs and citations for a sectioned Markdown document",
+      "input": "cases/chunk-markdown-sections/input.json",
+      "expected": "cases/chunk-markdown-sections/expected.json"
+    },
+    {
+      "id": "chunk-pdf-pages-small-budget",
+      "category": "edge",
+      "description": "Small maxChars budget with overlap keeps page anchors",
+      "input": "cases/chunk-pdf-pages-small-budget/input.json",
+      "expected": "cases/chunk-pdf-pages-small-budget/expected.json"
+    },
+    {
+      "id": "chunk-hostile-invalid-maxchars",
+      "category": "hostile",
+      "description": "maxChars below 32 is rejected",
+      "input": "cases/chunk-hostile-invalid-maxchars/input.json",
+      "expected": "cases/chunk-hostile-invalid-maxchars/expected.json"
+    },
+    {
+      "id": "search-bm25-trace-review",
+      "category": "happy",
+      "description": "BM25 ranking across Markdown, OOXML and PDF chunks with queryTrace, citations and review tier",
+      "input": "cases/search-bm25-trace-review/input.json",
+      "expected": "cases/search-bm25-trace-review/expected.json"
+    },
+    {
+      "id": "search-tenant-isolation",
+      "category": "hostile",
+      "description": "Chunks from tenant t2 never appear and never affect scores for tenant t1",
+      "input": "cases/search-tenant-isolation/input.json",
+      "expected": "cases/search-tenant-isolation/expected.json"
+    },
+    {
+      "id": "search-edge-accents-empty",
+      "category": "edge",
+      "description": "Accented query folds to ASCII tokens; punctuation-only query returns no hits",
+      "input": "cases/search-edge-accents-empty/input.json",
+      "expected": "cases/search-edge-accents-empty/expected.json"
+    },
+    {
+      "id": "search-hostile-invalid-limit",
+      "category": "hostile",
+      "description": "limit outside 1..100 is rejected",
+      "input": "cases/search-hostile-invalid-limit/input.json",
+      "expected": "cases/search-hostile-invalid-limit/expected.json"
+    },
+    {
+      "id": "bundle-mixed-formats",
+      "category": "happy",
+      "description": "Bundle of Markdown, OOXML and PDF documents has a stable canonical graph export",
+      "input": "cases/bundle-mixed-formats/input.json",
+      "expected": "cases/bundle-mixed-formats/expected.json"
+    },
+    {
+      "id": "bundle-hostile-foreign-scope-doc",
+      "category": "hostile",
+      "description": "Building a t1 bundle with a t2 document is rejected",
+      "input": "cases/bundle-hostile-foreign-scope-doc/input.json",
+      "expected": "cases/bundle-hostile-foreign-scope-doc/expected.json"
+    }
+  ]
+}

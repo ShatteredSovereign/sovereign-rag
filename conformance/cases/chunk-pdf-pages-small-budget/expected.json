@@ -1,0 +1,53 @@
+{
+  "ok": true,
+  "chunks": [
+    {
+      "chunkId": "ce7bf06b03ac5892f3007f4d4439eb734d5b52136b6d54daf46deaf8218b92f4",
+      "startLine": 1,
+      "endLine": 1,
+      "text": "alpha beta gamma delta",
+      "citation": [
+        "0a834afe8b73dba16014733bd270ada025a85947e087acfcd7dc964be5a47327",
+        "pdf:lease#L1"
+      ],
+      "section": "Page 1",
+      "page": 1
+    },
+    {
+      "chunkId": "47df300f88c28ebe202650ee93e17bd9d5b48b982e17b2d4ca75e03d8d2c6f66",
+      "startLine": 2,
+      "endLine": 2,
+      "text": "epsilon zeta eta theta",
+      "citation": [
+        "0a834afe8b73dba16014733bd270ada025a85947e087acfcd7dc964be5a47327",
+        "pdf:lease#L2"
+      ],
+      "section": "Page 1",
+      "page": 1
+    },
+    {
+      "chunkId": "6643bd8353ee099f327ef82a044308c0dfc72fbdde2ad7d47422e36f1df032f1",
+      "startLine": 3,
+      "endLine": 3,
+      "text": "iota kappa lambda mu",
+      "citation": [
+        "0a834afe8b73dba16014733bd270ada025a85947e087acfcd7dc964be5a47327",
+        "pdf:lease#L3"
+      ],
+      "section": "Page 2",
+      "page": 2
+    },
+    {
+      "chunkId": "6a9f0290f3cfd380999f789279a50973143310d6bfcc904ca17d06e6eb0757c9",
+      "startLine": 4,
+      "endLine": 4,
+      "text": "nu xi omicron pi",
+      "citation": [
+        "0a834afe8b73dba16014733bd270ada025a85947e087acfcd7dc964be5a47327",
+        "pdf:lease#L4"
+      ],
+      "section": "Page 2",
+      "page": 2
+    }
+  ]
+}

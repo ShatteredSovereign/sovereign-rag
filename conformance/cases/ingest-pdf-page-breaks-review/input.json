@@ -1,0 +1,26 @@
+{
+  "operation": "ingest",
+  "document": {
+    "format": "pdf",
+    "docKey": "pdf:lease",
+    "issuer": "acme",
+    "tenant": "t1",
+    "title": "lease.pdf",
+    "extraction": {
+      "text": "Lease terms cash\fSignature audit reserve",
+      "review": {
+        "tier": "review_recommended",
+        "flags": [
+          {
+            "code": "ocr_low_confidence",
+            "severity": "warn",
+            "message": "Low OCR confidence",
+            "location": {
+              "page": 2
+            }
+          }
+        ]
+      }
+    }
+  }
+}

@@ -4,6 +4,8 @@ Local-first cited knowledge graph, deterministic chunking, Okapi BM25 keyword re
 
 Zero runtime dependencies. Zero embeddings, vector databases, or background network calls.
 
+![sovereign-rag terminal demo](docs/demo.gif)
+
 ## What It Does
 
 - **Cited Graph Core (`src/graphPort.ts` + `python/graph_port.py`)**: Scoped `(issuer, tenant)` projections where every node and edge carries a SHA-256 + `record#Lline` citation verified against an explicit grant. Missing endpoints stay explicitly marked as `unresolved` across canonical export and replay. TypeScript and Python produce identical byte-for-byte canonical ASCII JSON exports and SHA-256 digests.
@@ -49,6 +51,8 @@ npm run verify
 ```
 
 Runs strict TypeScript typecheck, ESLint (`--max-warnings 0`), Vitest with V8 coverage (`>=85%` branches, `>=90%` lines), cross-language TS/Python parity tests, Python `unittest`, and ESM build.
+
+Versioned JSON conformance vectors live in [conformance/](conformance/README.md), and the Python reference port passes the graph vectors too. Measured benchmark and stress results, with the one command to reproduce them, are in [docs/benchmarks.md](docs/benchmarks.md).
 
 ## Known Limits
 

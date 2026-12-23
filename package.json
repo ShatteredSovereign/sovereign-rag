@@ -44,9 +44,12 @@
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:python": "python3 -m unittest discover -s python -p 'test_*.py' -v",
+    "test:python": "python3 -m unittest discover -s python -p 'test_*.py' -v && python3 python/check_conformance.py",
     "verify": "npm run typecheck && npm run lint && npm run test:coverage && npm run test:python && npm run build",
-    "prepublishOnly": "npm run verify"
+    "prepublishOnly": "npm run verify",
+    "bench": "npm run build && node scripts/bench.mjs",
+    "demo": "npm run build && node scripts/demo.mjs",
+    "demo:gif": "npm run build && node scripts/demo.mjs | python3 scripts/render-demo-gif.py docs/demo.gif"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

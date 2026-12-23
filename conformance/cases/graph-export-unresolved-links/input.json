@@ -1,0 +1,43 @@
+{
+  "operation": "graph_export",
+  "issuer": "acme",
+  "tenant": "ledger",
+  "revision": "r1",
+  "allowed": [
+    [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "doc:policy#L1"
+    ],
+    [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "doc:policy#L2"
+    ],
+    [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "doc:policy#L3"
+    ]
+  ],
+  "nodes": [
+    [
+      "doc:policy",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "doc:policy#L1"
+    ]
+  ],
+  "edges": [
+    [
+      "doc:policy",
+      "references",
+      "pdf:missing",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "doc:policy#L3"
+    ],
+    [
+      "doc:policy",
+      "governs",
+      "doc:absent",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "doc:policy#L2"
+    ]
+  ]
+}

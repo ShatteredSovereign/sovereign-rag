@@ -1,0 +1,14 @@
+{
+  "operation": "chunk",
+  "document": {
+    "format": "markdown",
+    "docKey": "doc:policy",
+    "issuer": "acme",
+    "tenant": "t1",
+    "title": "policy.md",
+    "content": "# Policy\nSee [[governs:doc:control]] and [[references:pdf:missing]].\n\n## Scope\nAudit reserve and cash flow.\n"
+  },
+  "options": {
+    "maxChars": 8
+  }
+}

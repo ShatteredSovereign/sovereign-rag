@@ -1,0 +1,35 @@
+{
+  "operation": "graph_replay",
+  "tamper": {
+    "kind": "none"
+  },
+  "issuer": "acme",
+  "tenant": "ledger",
+  "revision": "r1",
+  "allowed": [
+    [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "doc:policy#L1"
+    ],
+    [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "doc:policy#L2"
+    ]
+  ],
+  "nodes": [
+    [
+      "doc:policy",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "doc:policy#L1"
+    ]
+  ],
+  "edges": [
+    [
+      "doc:policy",
+      "references",
+      "pdf:missing",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "doc:policy#L2"
+    ]
+  ]
+}

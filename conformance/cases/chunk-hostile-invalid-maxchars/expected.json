@@ -1,0 +1,4 @@
+{
+  "ok": false,
+  "error": "maxChars must be a finite integer >= 32"
+}

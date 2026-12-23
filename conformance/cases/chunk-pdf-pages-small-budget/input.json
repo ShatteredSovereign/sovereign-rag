@@ -1,0 +1,17 @@
+{
+  "operation": "chunk",
+  "document": {
+    "format": "pdf",
+    "docKey": "pdf:lease",
+    "issuer": "acme",
+    "tenant": "t1",
+    "title": "lease.pdf",
+    "extraction": {
+      "text": "alpha beta gamma delta\nepsilon zeta eta theta\fiota kappa lambda mu\nnu xi omicron pi"
+    }
+  },
+  "options": {
+    "maxChars": 32,
+    "overlapLines": 1
+  }
+}

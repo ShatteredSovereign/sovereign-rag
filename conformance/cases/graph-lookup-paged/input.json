@@ -1,0 +1,59 @@
+{
+  "operation": "graph_lookup",
+  "issuer": "acme",
+  "tenant": "ledger",
+  "revision": "r1",
+  "key": "doc:hub",
+  "limit": 2,
+  "offset": 1,
+  "allowed": [
+    [
+      "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "doc:hub#L1"
+    ]
+  ],
+  "nodes": [
+    [
+      "doc:hub",
+      "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "doc:hub#L1"
+    ]
+  ],
+  "edges": [
+    [
+      "doc:hub",
+      "links",
+      "doc:t0",
+      "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "doc:hub#L1"
+    ],
+    [
+      "doc:hub",
+      "links",
+      "doc:t1",
+      "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "doc:hub#L1"
+    ],
+    [
+      "doc:hub",
+      "links",
+      "doc:t2",
+      "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "doc:hub#L1"
+    ],
+    [
+      "doc:hub",
+      "links",
+      "doc:t3",
+      "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "doc:hub#L1"
+    ],
+    [
+      "doc:hub",
+      "links",
+      "doc:t4",
+      "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "doc:hub#L1"
+    ]
+  ]
+}

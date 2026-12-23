@@ -1,0 +1,41 @@
+{
+  "operation": "graph_export",
+  "issuer": "acme",
+  "tenant": "ledger",
+  "revision": "r1",
+  "allowed": [
+    [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "doc:policy#L1"
+    ],
+    [
+      "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "doc:control#L1"
+    ],
+    [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "doc:policy#L4"
+    ]
+  ],
+  "nodes": [
+    [
+      "doc:control",
+      "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "doc:control#L1"
+    ],
+    [
+      "doc:policy",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "doc:policy#L1"
+    ]
+  ],
+  "edges": [
+    [
+      "doc:policy",
+      "governs",
+      "doc:control",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "doc:policy#L4"
+    ]
+  ]
+}

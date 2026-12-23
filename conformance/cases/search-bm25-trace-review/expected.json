@@ -1,0 +1,111 @@
+{
+  "ok": true,
+  "tokens": [
+    "audit",
+    "reserve"
+  ],
+  "scope": [
+    "acme",
+    "t1"
+  ],
+  "scopedChunks": 6,
+  "hits": [
+    {
+      "chunkId": "b76f8502869765f775d53dadb52ab587ce1ed2652ebf6107dfeb143b24b23804",
+      "docKey": "pdf:lease",
+      "citation": [
+        "eea5426d29507158d0388b805614d52e23f8c1e80e25777832731ca2e0e8e003",
+        "pdf:lease#L2"
+      ],
+      "score": 1.413205,
+      "queryTrace": [
+        {
+          "term": "audit",
+          "df": 3,
+          "idf": 0.693147,
+          "tf": 1,
+          "contribution": 0.863063
+        },
+        {
+          "term": "reserve",
+          "df": 4,
+          "idf": 0.441833,
+          "tf": 1,
+          "contribution": 0.550142
+        }
+      ],
+      "page": 2,
+      "reviewTier": "review_recommended"
+    },
+    {
+      "chunkId": "50f07fd730217d18739d90beeda9a229e5acd8bbf07007963bd42c51ea6923d7",
+      "docKey": "doc:policy",
+      "citation": [
+        "cbfc7cc330459570ea54d6399c46a7f1d15059c8e116e6217f861c6b6837dd64",
+        "doc:policy#L4"
+      ],
+      "score": 1.074537,
+      "queryTrace": [
+        {
+          "term": "audit",
+          "df": 3,
+          "idf": 0.693147,
+          "tf": 1,
+          "contribution": 0.656234
+        },
+        {
+          "term": "reserve",
+          "df": 4,
+          "idf": 0.441833,
+          "tf": 1,
+          "contribution": 0.418303
+        }
+      ]
+    },
+    {
+      "chunkId": "a04ab04b9be450fa6f431287de11d285273620ac22e31c2c6055f000e8bb5153",
+      "docKey": "ooxml:budget",
+      "citation": [
+        "69617b58787de7a27ccd87fec6486ee1b31b22f1dedbeb3938f5f232a3373972",
+        "ooxml:budget#L1"
+      ],
+      "score": 0.995051,
+      "queryTrace": [
+        {
+          "term": "audit",
+          "df": 3,
+          "idf": 0.693147,
+          "tf": 1,
+          "contribution": 0.607691
+        },
+        {
+          "term": "reserve",
+          "df": 4,
+          "idf": 0.441833,
+          "tf": 1,
+          "contribution": 0.38736
+        }
+      ],
+      "reviewTier": "review_required"
+    },
+    {
+      "chunkId": "782679d2c4f2e0083301c9325cd1b113c1a58f2859560843a0cb9d077dd892b7",
+      "docKey": "ooxml:budget",
+      "citation": [
+        "69617b58787de7a27ccd87fec6486ee1b31b22f1dedbeb3938f5f232a3373972",
+        "ooxml:budget#L4"
+      ],
+      "score": 0.49784,
+      "queryTrace": [
+        {
+          "term": "reserve",
+          "df": 4,
+          "idf": 0.441833,
+          "tf": 1,
+          "contribution": 0.49784
+        }
+      ],
+      "reviewTier": "review_required"
+    }
+  ]
+}

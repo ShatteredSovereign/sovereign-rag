@@ -1,0 +1,76 @@
+{
+  "operation": "search",
+  "documents": [
+    {
+      "format": "markdown",
+      "docKey": "doc:policy",
+      "issuer": "acme",
+      "tenant": "t1",
+      "title": "policy.md",
+      "content": "# Policy\nSee [[governs:doc:control]] and [[references:pdf:missing]].\n\n## Scope\nAudit reserve and cash flow.\n"
+    },
+    {
+      "format": "ooxml",
+      "docKey": "ooxml:budget",
+      "issuer": "acme",
+      "tenant": "t1",
+      "title": "budget.xlsx",
+      "extraction": {
+        "text": "--- Sheet: Summary ---\nAudit reserve 42000\nCash flow\n--- Sheet: Hidden ---\nSecret reserve",
+        "review": {
+          "tier": "review_required",
+          "flags": [
+            {
+              "code": "hidden_sheet",
+              "severity": "high",
+              "message": "Workbook contains a hidden sheet",
+              "samples": [
+                {
+                  "format": "xlsx",
+                  "sheet": "Hidden"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "format": "pdf",
+      "docKey": "pdf:lease",
+      "issuer": "acme",
+      "tenant": "t1",
+      "title": "lease.pdf",
+      "extraction": {
+        "text": "Lease terms cash\fSignature audit reserve",
+        "review": {
+          "tier": "review_recommended",
+          "flags": [
+            {
+              "code": "ocr_low_confidence",
+              "severity": "warn",
+              "message": "Low OCR confidence",
+              "location": {
+                "page": 2
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "format": "markdown",
+      "docKey": "doc:other",
+      "issuer": "acme",
+      "tenant": "t2",
+      "title": "other.md",
+      "content": "Audit reserve audit reserve audit reserve secret tenant two.\n"
+    }
+  ],
+  "query": "audit reserve",
+  "options": {
+    "issuer": "acme",
+    "tenant": "t1",
+    "limit": 10
+  }
+}

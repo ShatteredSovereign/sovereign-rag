@@ -1,0 +1,5 @@
+{
+  "ok": true,
+  "canonical": "{\"binding\":[\"acme\",\"ledger\",\"r1\",\"6a6cac0ee8b1935eab97be8123d10b51b8c282a4e7aa71b770744ed37d9d18d5\"],\"edges\":[[\"doc:policy\",\"governs\",\"doc:control\",\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"doc:policy#L4\",[]]],\"nodes\":[[\"doc:control\",\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"doc:control#L1\"],[\"doc:policy\",\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"doc:policy#L1\"]],\"schema\":1}",
+  "sha256": "3605f5649e7bfc2359f2dd72e828e15471773c0367e71785744f5b8de65cb5f1"
+}

@@ -1,0 +1,13 @@
+{
+  "operation": "ingest",
+  "document": {
+    "format": "ooxml",
+    "docKey": "ooxml:budget",
+    "issuer": "acme",
+    "tenant": "t1",
+    "title": "budget.xlsx",
+    "extraction": {
+      "truncated": false
+    }
+  }
+}

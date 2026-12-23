@@ -1,0 +1,20 @@
+{
+  "operation": "graph_export",
+  "issuer": "acme",
+  "tenant": "ledger",
+  "revision": "r1",
+  "allowed": [
+    [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "doc:policy#L1"
+    ]
+  ],
+  "nodes": [
+    [
+      "doc:policy",
+      "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "doc:policy#L1"
+    ]
+  ],
+  "edges": []
+}

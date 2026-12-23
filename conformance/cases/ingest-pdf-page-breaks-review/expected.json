@@ -1,0 +1,33 @@
+{
+  "ok": true,
+  "docKey": "pdf:lease",
+  "format": "pdf",
+  "digest": "eea5426d29507158d0388b805614d52e23f8c1e80e25777832731ca2e0e8e003",
+  "text": "Lease terms cash\nSignature audit reserve",
+  "sections": [
+    {
+      "label": "Page 1",
+      "startLine": 1,
+      "endLine": 1,
+      "page": 1
+    },
+    {
+      "label": "Page 2",
+      "startLine": 2,
+      "endLine": 2,
+      "page": 2
+    }
+  ],
+  "links": [],
+  "review": {
+    "tier": "review_recommended",
+    "flags": [
+      {
+        "code": "ocr_low_confidence",
+        "severity": "warn",
+        "message": "Low OCR confidence",
+        "location": "page:2"
+      }
+    ]
+  }
+}

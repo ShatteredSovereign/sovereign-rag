@@ -1,0 +1,29 @@
+{
+  "operation": "ingest",
+  "document": {
+    "format": "ooxml",
+    "docKey": "ooxml:budget",
+    "issuer": "acme",
+    "tenant": "t1",
+    "title": "budget.xlsx",
+    "extraction": {
+      "text": "--- Sheet: Summary ---\nAudit reserve 42000\nCash flow\n--- Sheet: Hidden ---\nSecret reserve",
+      "review": {
+        "tier": "review_required",
+        "flags": [
+          {
+            "code": "hidden_sheet",
+            "severity": "high",
+            "message": "Workbook contains a hidden sheet",
+            "samples": [
+              {
+                "format": "xlsx",
+                "sheet": "Hidden"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

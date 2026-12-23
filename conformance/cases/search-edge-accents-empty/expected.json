@@ -1,0 +1,10 @@
+{
+  "ok": true,
+  "tokens": [],
+  "scope": [
+    "acme",
+    "t1"
+  ],
+  "scopedChunks": 2,
+  "hits": []
+}

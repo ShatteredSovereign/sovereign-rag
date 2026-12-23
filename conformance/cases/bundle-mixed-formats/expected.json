@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "graphSha256": "fad0acfd054a02e3c7a483f5c553f368ac52b3fd62798c992bc18aad6ae96177",
+  "canonical": "{\"binding\":[\"acme\",\"t1\",\"r1\",\"cf93cec52f2b155bd1ce55f1a79d05b8ad9af61fd69bdfa0b2eeaee9c43275bd\"],\"edges\":[[\"doc:policy\",\"governs\",\"doc:control\",\"cbfc7cc330459570ea54d6399c46a7f1d15059c8e116e6217f861c6b6837dd64\",\"doc:policy#L2\",[\"doc:control\"]],[\"doc:policy\",\"references\",\"pdf:missing\",\"cbfc7cc330459570ea54d6399c46a7f1d15059c8e116e6217f861c6b6837dd64\",\"doc:policy#L2\",[\"pdf:missing\"]]],\"nodes\":[[\"doc:policy\",\"cbfc7cc330459570ea54d6399c46a7f1d15059c8e116e6217f861c6b6837dd64\",\"doc:policy#L1\"],[\"ooxml:budget\",\"69617b58787de7a27ccd87fec6486ee1b31b22f1dedbeb3938f5f232a3373972\",\"ooxml:budget#L1\"],[\"pdf:lease\",\"eea5426d29507158d0388b805614d52e23f8c1e80e25777832731ca2e0e8e003\",\"pdf:lease#L1\"]],\"schema\":1}",
+  "documents": [
+    "doc:policy",
+    "ooxml:budget",
+    "pdf:lease"
+  ],
+  "chunkCount": 6
+}

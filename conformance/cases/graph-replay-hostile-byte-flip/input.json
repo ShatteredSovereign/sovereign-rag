@@ -1,0 +1,25 @@
+{
+  "operation": "graph_replay",
+  "tamper": {
+    "kind": "flip_byte",
+    "find": "ledger",
+    "replace": "x"
+  },
+  "issuer": "acme",
+  "tenant": "ledger",
+  "revision": "r1",
+  "allowed": [
+    [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "doc:policy#L1"
+    ]
+  ],
+  "nodes": [
+    [
+      "doc:policy",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "doc:policy#L1"
+    ]
+  ],
+  "edges": []
+}

@@ -1,0 +1,48 @@
+{
+  "ok": true,
+  "result": {
+    "scope": [
+      "acme",
+      "ledger"
+    ],
+    "revision": "r1",
+    "key": "doc:hub",
+    "status": "found",
+    "evidence": [
+      "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "doc:hub#L1"
+    ],
+    "items": [
+      {
+        "source": "doc:hub",
+        "relation": "links",
+        "target": "doc:t1",
+        "evidence": [
+          "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "doc:hub#L1"
+        ],
+        "missing": [
+          "doc:t1"
+        ],
+        "status": "unresolved",
+        "peer_evidence": null
+      },
+      {
+        "source": "doc:hub",
+        "relation": "links",
+        "target": "doc:t2",
+        "evidence": [
+          "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "doc:hub#L1"
+        ],
+        "missing": [
+          "doc:t2"
+        ],
+        "status": "unresolved",
+        "peer_evidence": null
+      }
+    ],
+    "total": 5,
+    "next_offset": 3
+  }
+}

@@ -1,0 +1,4 @@
+{
+  "ok": false,
+  "error": "limit must be an integer in [1, 100]"
+}

@@ -1,0 +1,31 @@
+{
+  "ok": true,
+  "docKey": "doc:policy",
+  "format": "markdown",
+  "digest": "cbfc7cc330459570ea54d6399c46a7f1d15059c8e116e6217f861c6b6837dd64",
+  "text": "# Policy\nSee [[governs:doc:control]] and [[references:pdf:missing]].\n\n## Scope\nAudit reserve and cash flow.\n",
+  "sections": [
+    {
+      "label": "Policy",
+      "startLine": 1,
+      "endLine": 3
+    },
+    {
+      "label": "Scope",
+      "startLine": 4,
+      "endLine": 6
+    }
+  ],
+  "links": [
+    {
+      "relation": "governs",
+      "target": "doc:control",
+      "line": 2
+    },
+    {
+      "relation": "references",
+      "target": "pdf:missing",
+      "line": 2
+    }
+  ]
+}

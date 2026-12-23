@@ -1,0 +1,31 @@
+{
+  "ok": true,
+  "docKey": "ooxml:budget",
+  "format": "ooxml",
+  "digest": "69617b58787de7a27ccd87fec6486ee1b31b22f1dedbeb3938f5f232a3373972",
+  "text": "--- Sheet: Summary ---\nAudit reserve 42000\nCash flow\n--- Sheet: Hidden ---\nSecret reserve",
+  "sections": [
+    {
+      "label": "Summary",
+      "startLine": 1,
+      "endLine": 3
+    },
+    {
+      "label": "Hidden",
+      "startLine": 4,
+      "endLine": 5
+    }
+  ],
+  "links": [],
+  "review": {
+    "tier": "review_required",
+    "flags": [
+      {
+        "code": "hidden_sheet",
+        "severity": "high",
+        "message": "Workbook contains a hidden sheet",
+        "location": "sheet:Hidden"
+      }
+    ]
+  }
+}
