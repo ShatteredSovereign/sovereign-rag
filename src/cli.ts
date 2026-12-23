@@ -77,6 +77,19 @@ function sanitizeKeySlug(name: string): string {
   return (cleaned.length > 0 ? cleaned : "item").slice(0, 79);
 }
 
+/**
+ * Recognize `sovereign-pdf-extract` JSON. Layout output has `pages`, multi-page text contains
+ * form feeds, and every JSON output carries `pageCount` plus the PDF-only diagnostics
+ * `pageLimitReached` and `skippedPages`. Without the last three, a single-page PDF JSON
+ * written without `--layout` was routed to the OOXML adapter and lost its PDF diagnostics.
+ */
+function isPdfExtractionJson(parsed: Record<string, unknown>): boolean {
+  if ("pages" in parsed || "pageCount" in parsed || "pageLimitReached" in parsed || "skippedPages" in parsed) {
+    return true;
+  }
+  return typeof parsed["text"] === "string" && parsed["text"].includes("");
+}
+
 function loadInputDocument(filePath: string, issuer: string, tenant: string): IngestedDocument {
   const ext = extname(filePath).toLowerCase();
   const base = basename(filePath, ext);
@@ -85,7 +98,7 @@ function loadInputDocument(filePath: string, issuer: string, tenant: string): In
 
   if (ext === ".json") {
     const parsed = JSON.parse(raw.toString("utf8")) as Record<string, unknown>;
-    if ("pages" in parsed || (typeof parsed["text"] === "string" && parsed["text"].includes(""))) {
+    if (isPdfExtractionJson(parsed)) {
       return ingestPdf({
         docKey: `pdf:${slug}`,
         issuer,

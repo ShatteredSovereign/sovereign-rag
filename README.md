@@ -16,7 +16,7 @@ Zero runtime dependencies. Zero embeddings, vector databases, or background netw
 - **Ingestion Adapters (`src/adapters/`)**:
   - Markdown / plain text (heading sections and `[[relation:type:id]]` / `[label](type:id)` links)
   - OOXML JSON from `sovereign-ooxml-text-extract` v0.3.0 (sheet/slide/section boundaries + `review.tier` / `review.flags`); `truncated`, `entryLimitReached` or non-empty `skippedEntries` mark the document and its chunks `review_required`
-  - PDF JSON from `sovereign-pdf-extract` (`\f` page boundaries, page numbers + `review.tier` / `review.flags`)
+  - PDF JSON from `sovereign-pdf-extract` (`\f` page boundaries, page numbers + `review.tier` / `review.flags`); `truncated`, `pageLimitReached` or non-empty `skippedPages` mark the document and its chunks `review_required`
 - **Read-Only Local Web Viewer (`src/viewer.ts`)**: Binds strictly to `127.0.0.1`, validates incoming `Host` headers against DNS rebinding, enforces `GET`/`HEAD` only (HTTP 405 on mutations), serves zero external assets, and applies `Content-Security-Policy: default-src 'none'; script-src 'self'` with strict HTML escaping.
 
 ## Install (from source)
