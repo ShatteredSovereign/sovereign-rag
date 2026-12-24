@@ -1,6 +1,6 @@
 {
   "name": "sovereign-rag",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Local RAG without embeddings or a vector database: cited knowledge graph, deterministic chunking and BM25 keyword search in TypeScript and Python, with a read-only local viewer.",
   "license": "MIT",
   "author": "Tyler Tolbert",

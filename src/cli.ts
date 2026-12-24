@@ -9,7 +9,9 @@
 
 import { writeFileSync } from "node:fs";
 import { buildBundle, replayBundleGraph, verifyBundle } from "./bundle.js";
-import { checkForUpdate } from "./checkUpdate.js";
+import type { RegistryFetcher } from "./checkUpdate.js";
+import { handleUpdateCommand } from "./updateCommand.js";
+import type { CommandRunner } from "./updateCommand.js";
 import { loadInputDocument, parseFlags, readBoundedFile, readBundleFile } from "./cliHelpers.js";
 import { renderUsage, showInteractiveFooter, starLine } from "./cliFooter.js";
 import { buildFeedbackUrl } from "./feedback.js";
@@ -29,7 +31,7 @@ export const EXIT_FAILURE = 1;
 export const EXIT_USAGE = 2;
 
 /** Package version reported by CLI commands. */
-export const CLI_VERSION = "0.1.2";
+export const CLI_VERSION = "0.2.0";
 
 const MAX_QUERY_LENGTH = 2000;
 const DEFAULT_LOOKUP_LIMIT = 8;
@@ -46,6 +48,14 @@ export interface CliIo {
   isInteractive?: boolean;
   /** True when running under CI (`CI` set to anything but "false" or "0"). */
   isCi?: boolean;
+  /** Optional registry fetcher override for update commands. */
+  fetcher?: RegistryFetcher;
+  /** Path of the running CLI script, used to detect the install mode. */
+  scriptPath?: string;
+  /** Process environment map. */
+  env?: Readonly<Record<string, string | undefined>>;
+  /** Optional package-manager runner override for update commands. */
+  commandRunner?: CommandRunner;
 }
 
 const DEFAULT_IO: CliIo = {
@@ -198,21 +208,7 @@ function runFeedback(args: readonly string[], io: CliIo): number {
   return EXIT_OK;
 }
 
-async function runCheckUpdate(args: readonly string[], io: CliIo): Promise<number> {
-  const { flags } = parseFlags(args);
-  const result = await checkForUpdate(CLI_VERSION);
-  if (flags.get("json") === "true") {
-    io.stdout(JSON.stringify(result, null, 2) + "\n");
-  } else if (result.error) {
-    io.stderr(`check-update failed: ${result.error}\n`);
-    return EXIT_FAILURE;
-  } else if (result.updateAvailable && result.latestVersion) {
-    io.stdout(`Update available: ${result.currentVersion} -> ${result.latestVersion}\n`);
-  } else {
-    io.stdout(`Up to date (${result.currentVersion})\n`);
-  }
-  return result.error ? EXIT_FAILURE : EXIT_OK;
-}
+
 
 /** Full usage text printed by `--help`, `-h` and `<command> --help`. */
 export const USAGE = [
@@ -237,7 +233,9 @@ export const USAGE = [
   "                                   read-only local web viewer (loopback only)",
   "  feedback [--kind bug|feature] [--title T] [--summary S] [--repro R]",
   "                                   print a prefilled, redacted GitHub issue URL",
-  "  check-update [--json]            ask npm once whether a newer version is published (manual only)",
+  "  check-update [--apply] [--dry-run] [--json]",
+  "                                   ask npm once whether a newer version is published (manual only)",
+  "  update [--dry-run] [--json]      explicitly upgrade a global install (prints command for local/npx)",
   "",
   "Exit codes: 0 success, 1 the command ran but failed, 2 usage error.",
   "",
@@ -252,7 +250,8 @@ const COMMAND_HANDLERS: Readonly<Record<string, (a: readonly string[], o: CliIo)
   check: runCheck,
   serve: runServe,
   feedback: runFeedback,
-  "check-update": runCheckUpdate,
+  "check-update": (a, o) => handleUpdateCommand("check-update", a, o, CLI_VERSION),
+  update: (a, o) => handleUpdateCommand("update", a, o, CLI_VERSION),
 };
 
 function wantsJson(argv: readonly string[]): boolean {
