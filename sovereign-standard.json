@@ -1,4 +1,9 @@
 {
   "schemaVersion": 1,
-  "strict": true
+  "strict": true,
+  "security": {
+    "allowChildProcess": [
+      "src/selfUpdate.ts"
+    ]
+  }
 }

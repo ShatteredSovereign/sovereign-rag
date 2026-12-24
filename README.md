@@ -6,7 +6,7 @@ Zero runtime dependencies. Zero embeddings, vector databases, or background netw
 
 ![sovereign-rag terminal demo](docs/demo.gif)
 
-**Status: 0.1.2, published on npm as [`sovereign-rag`](https://www.npmjs.com/package/sovereign-rag).**
+**Status: 0.2.0, published on npm as [`sovereign-rag`](https://www.npmjs.com/package/sovereign-rag).**
 
 ## What It Does
 
@@ -41,7 +41,7 @@ To use the `sovereign-rag` command and the library from another project, pack th
 ```sh
 npm pack
 cd ../my-project
-npm install ../sovereign-rag/sovereign-rag-0.1.2.tgz
+npm install ../sovereign-rag/sovereign-rag-0.2.0.tgz
 npx sovereign-rag --version
 ```
 
@@ -77,7 +77,8 @@ export <bundle.json> [--out snapshot.json]
 replay <bundle.json> <snapshot.json> --sha256 <hex>
 serve <bundle.json> [--port 4173] [--host 127.0.0.1]
 feedback [--kind bug|feature] [--title T] [--summary S] [--repro R]
-check-update [--json]
+check-update [--apply] [--dry-run] [--json]
+update [--dry-run] [--json]
 ```
 
 - `--help`, `-h`, and `<command> --help` or `<command> -h` print the full usage and exit 0.
@@ -144,7 +145,6 @@ Measured benchmark and stress results, with the one command to reproduce them, a
 - Keyword/BM25 retrieval is lexical, not semantic; synonyms require explicit query terms or graph links.
 - `Graph` enforces single-scope projections and citation integrity, but cannot authenticate callers, discover newer revisions, or verify factual truth outside the cited bytes.
 - The local web viewer is strictly read-only and single-host (`127.0.0.1`); do not expose it behind a public reverse proxy.
-- Not yet published to npm, so there is no `npm install sovereign-rag` yet.
 
 ## License
 
