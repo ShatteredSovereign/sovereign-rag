@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildBundle } from '../src/bundle.js';
-import { ingestMarkdown, ingestOoxml } from '../src/adapters/index.js';
+import { ingestMarkdown, ingestOoxml } from '../src/extractors/index.js';
 import { escapeHtml, startViewerServer } from '../src/viewer.js';
 
 const ISSUER = 'acme';

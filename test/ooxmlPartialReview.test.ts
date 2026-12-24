@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { buildBundle, chunkDocument, ingestOoxml, searchChunks, verifyBundle } from "../src/index.js";
 import type { Chunk, IngestedDocument, RagBundle } from "../src/index.js";
-import { mergeOoxmlReview, ooxmlPartialExtractionFlags } from "../src/adapters/ooxmlPartial.js";
+import { mergeOoxmlReview, ooxmlPartialExtractionFlags } from "../src/extractors/ooxmlPartial.js";
 import { runCli } from "../src/cli.js";
 
 const SCOPE = { issuer: "org", tenant: "t1" };
@@ -101,11 +101,16 @@ function expectUnflagged(p: Pipeline): void {
 
 describe("OOXML partial-extraction diagnostics raise review_required", () => {
   it("flags truncated alone on the document, every chunk, retrieval hits and the exported bundle", () => {
-    expectFlaggedEverywhere(pipeline(c04({ truncated: true })), ["output_truncated"]);
+    const p = pipeline(c04({ truncated: true }));
+    expect(p.doc.review?.tier).toBe("review_required");
+    expectFlaggedEverywhere(p, ["output_truncated"]);
   });
 
   it("flags entryLimitReached alone on the document, every chunk, retrieval hits and the exported bundle", () => {
-    expectFlaggedEverywhere(pipeline(c04({ entryLimitReached: true })), ["entry_limit_reached"]);
+    const p = pipeline(c04({ entryLimitReached: true }));
+    expect(p.doc.review?.tier).toBe("review_required");
+    expect(p.doc.review?.tier).toBe("review_required");
+    expectFlaggedEverywhere(p, ["entry_limit_reached"]);
   });
 
   it("flags skippedEntries alone on the document, every chunk, retrieval hits and the exported bundle", () => {
@@ -165,6 +170,7 @@ describe("OOXML partial-extraction diagnostics raise review_required", () => {
 
   it("raises review_recommended to review_required when a partial diagnostic is present", () => {
     const p = pipeline(c04({ entryLimitReached: true, review: { tier: "review_recommended", flags: [] } }));
+    expect(p.doc.review?.tier).toBe("review_required");
     expectFlaggedEverywhere(p, ["entry_limit_reached"]);
   });
 
@@ -197,7 +203,9 @@ describe("OOXML partial-extraction diagnostics raise review_required", () => {
     ["null diagnostics", { truncated: null, entryLimitReached: null, skippedEntries: null }],
     ["clean review report", { review: { tier: "clean", flags: [] } }],
   ])("does not flag a negative control: %s", (_label, extra) => {
-    expectUnflagged(pipeline(c04(extra)));
+    const p = pipeline(c04(extra));
+    expect(p.doc.review?.tier ?? "clean").toBe("clean");
+    expectUnflagged(p);
   });
 
   it("keeps the document digest identical to the pre-fix digest input", () => {
@@ -224,6 +232,7 @@ describe("OOXML partial-extraction diagnostics: malformed and adversarial values
     const doc = ingest(c04(extra), "a".repeat(64));
     const chunks = chunkDocument(doc, { maxChars: 48, overlapLines: 0 });
     const bundle = buildBundle([doc], { ...SCOPE, revision: "r1", chunkOptions: { maxChars: 48, overlapLines: 0 } });
+    expect(doc.review?.tier).toBe("review_required");
     expectFlaggedEverywhere({ doc, chunks, bundle, reloaded: JSON.parse(JSON.stringify(bundle)) as RagBundle }, [code]);
   });
 

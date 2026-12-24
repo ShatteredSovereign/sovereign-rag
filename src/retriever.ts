@@ -1,3 +1,9 @@
+/**
+ * Scoped, deterministic BM25 lexical retrieval with query-term tracing.
+ *
+ * @packageDocumentation
+ */
+
 import type {
   Chunk,
   QueryTermTrace,
@@ -201,23 +207,22 @@ function inverseDocumentFrequency(corpus: CorpusStats, term: string): number {
   );
 }
 
+interface Bm25WeightParams {
+  tf: number;
+  length: number;
+  averageLength: number;
+  k1: number;
+  b: number;
+}
+
 /**
  * BM25 term frequency saturation weight for a single query term.
  *
- * @param tf Raw term frequency in the chunk.
- * @param length Document length in tokens.
- * @param averageLength Mean document length of the scoped corpus.
- * @param k1 Saturation parameter.
- * @param b Length normalization parameter.
+ * @param params Term frequency, length, and BM25 tuning parameters.
  * @returns Weight applied to the term idf.
  */
-function termWeight(
-  tf: number,
-  length: number,
-  averageLength: number,
-  k1: number,
-  b: number,
-): number {
+function termWeight(params: Bm25WeightParams): number {
+  const { tf, length, averageLength, k1, b } = params;
   const normalization = k1 * (1 - b + b * (length / averageLength));
   return (tf * (k1 + 1)) / (tf + normalization);
 }
@@ -291,33 +296,36 @@ function toHit(
   return hit;
 }
 
+interface Bm25QueryConfig {
+  tokens: readonly string[];
+  k1: number;
+  b: number;
+  limit: number;
+}
+
 /**
  * Score a single chunk against the query terms.
  *
  * @param corpus Corpus statistics.
  * @param entry Chunk to score.
- * @param tokens Deduplicated query tokens.
- * @param k1 Saturation parameter.
- * @param b Length normalization parameter.
+ * @param config Query tokens and BM25 tuning parameters.
  * @returns The hit, or undefined when nothing matched.
  */
 function scoreEntry(
   corpus: CorpusStats,
   entry: CorpusEntry,
-  tokens: readonly string[],
-  k1: number,
-  b: number,
+  config: Bm25QueryConfig,
 ): SearchHit | undefined {
   const queryTrace: QueryTermTrace[] = [];
   let score = 0;
-  for (const term of tokens) {
+  for (const term of config.tokens) {
     const tf = entry.termCounts.get(term) ?? 0;
     if (tf === 0) {
       continue;
     }
     const df = corpus.documentFrequency.get(term) ?? 0;
     const idf = inverseDocumentFrequency(corpus, term);
-    const contribution = idf * termWeight(tf, entry.length, corpus.averageLength, k1, b);
+    const contribution = idf * termWeight({ tf, length: entry.length, averageLength: corpus.averageLength, k1: config.k1, b: config.b });
     score += contribution;
     queryTrace.push({
       term,
@@ -337,28 +345,19 @@ function scoreEntry(
  * Rank the scoped corpus and truncate to the requested limit.
  *
  * @param corpus Corpus statistics.
- * @param tokens Deduplicated query tokens.
- * @param k1 Saturation parameter.
- * @param b Length normalization parameter.
- * @param limit Maximum number of hits to return.
+ * @param config Query tokens, BM25 parameters, and hit limit.
  * @returns Deterministically ordered hits.
  */
-function rankChunks(
-  corpus: CorpusStats,
-  tokens: readonly string[],
-  k1: number,
-  b: number,
-  limit: number,
-): SearchHit[] {
+function rankChunks(corpus: CorpusStats, config: Bm25QueryConfig): SearchHit[] {
   const hits: SearchHit[] = [];
   for (const entry of corpus.entries) {
-    const hit = scoreEntry(corpus, entry, tokens, k1, b);
+    const hit = scoreEntry(corpus, entry, config);
     if (hit !== undefined) {
       hits.push(hit);
     }
   }
   hits.sort(compareHits);
-  return hits.slice(0, limit);
+  return hits.slice(0, config.limit);
 }
 
 /**
@@ -406,6 +405,6 @@ export function searchChunks(
   if (tokens.length === 0 || scoped.length === 0) {
     return { query, tokens, scope, scopedChunks: scoped.length, hits: [] };
   }
-  const hits = rankChunks(buildCorpus(scoped), tokens, k1, b, limit);
+  const hits = rankChunks(buildCorpus(scoped), { tokens, k1, b, limit });
   return { query, tokens, scope, scopedChunks: scoped.length, hits };
 }

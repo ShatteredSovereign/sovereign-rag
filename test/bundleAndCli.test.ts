@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ingestMarkdown, ingestOoxml, ingestPdf } from "../src/adapters/index.js";
+import { ingestMarkdown, ingestOoxml, ingestPdf } from "../src/extractors/index.js";
 import { buildBundle, verifyBundle } from "../src/bundle.js";
 import { checkForUpdate, compareSemver } from "../src/checkUpdate.js";
 import { runCli, type CliIo } from "../src/cli.js";

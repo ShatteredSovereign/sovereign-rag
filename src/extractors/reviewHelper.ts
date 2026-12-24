@@ -42,10 +42,7 @@ function normalizeSeverity(value: unknown): ReviewSeverity {
   return "info";
 }
 
-function formatLocation(raw: unknown): string | undefined {
-  if (typeof raw === "string" && raw.trim().length > 0) return raw.trim();
-  if (typeof raw !== "object" || raw === null) return undefined;
-  const obj = raw as Record<string, unknown>;
+function formatObjectLocation(obj: Record<string, unknown>): string | undefined {
   if (typeof obj["sheet"] === "string") return "sheet:" + obj["sheet"];
   if (typeof obj["slide"] === "number") return "slide:" + String(obj["slide"]);
   if (typeof obj["page"] === "number") return "page:" + String(obj["page"]);
@@ -53,18 +50,35 @@ function formatLocation(raw: unknown): string | undefined {
   return undefined;
 }
 
+function formatLocation(raw: unknown): string | undefined {
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    return trimmed.length > 0 ? trimmed : undefined;
+  }
+  if (typeof raw !== "object" || raw === null) return undefined;
+  return formatObjectLocation(raw as Record<string, unknown>);
+}
+
+function nonEmptyString(value: unknown): string | undefined {
+  return typeof value === "string" && value.length > 0 ? value : undefined;
+}
+
+function resolveFlagLocation(f: RawExtractorReviewFlag): string | undefined {
+  const firstSample: unknown = Array.isArray(f.samples) ? f.samples[0] : undefined;
+  return formatLocation(f.location) ?? formatLocation(firstSample);
+}
+
 function parseSingleFlag(item: unknown): ReviewFlagSummary | null {
   if (typeof item !== "object" || item === null) return null;
   const f = item as RawExtractorReviewFlag;
-  if (typeof f.code !== "string" || f.code.length === 0) return null;
-  const message = typeof f.message === "string" && f.message.length > 0 ? f.message : f.code;
-  const samples = Array.isArray(f.samples) ? f.samples : [];
-  const loc = formatLocation(f.location) ?? formatLocation(samples[0]);
+  const code = nonEmptyString(f.code);
+  if (code === undefined) return null;
   const summary: ReviewFlagSummary = {
-    code: f.code,
+    code,
     severity: normalizeSeverity(f.severity),
-    message,
+    message: nonEmptyString(f.message) ?? code,
   };
+  const loc = resolveFlagLocation(f);
   if (loc !== undefined) summary.location = loc;
   return summary;
 }

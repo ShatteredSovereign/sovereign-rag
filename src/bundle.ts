@@ -46,42 +46,72 @@ export interface BundleCheckReport {
   errors: readonly string[];
 }
 
+interface BundleAccumulator {
+  allowedMap: Map<string, Citation>;
+  nodes: NodeRecord[];
+  edges: EdgeRecord[];
+  chunks: Chunk[];
+}
+
+function ingestDocumentIntoBundle(
+  doc: IngestedDocument,
+  scope: Scope,
+  options: BuildBundleOptions,
+  acc: BundleAccumulator,
+): void {
+  if (doc.issuer !== options.issuer || doc.tenant !== options.tenant) {
+    throw new Error(`document ${doc.docKey} scope mismatch`);
+  }
+  const nodeCit = new Citation(doc.digest, `${doc.docKey}#L1`);
+  acc.allowedMap.set(nodeCit.keyString(), nodeCit);
+  acc.nodes.push(new NodeRecord(scope, doc.docKey, nodeCit));
+
+  for (const link of doc.links) {
+    const edgeCit = new Citation(doc.digest, `${doc.docKey}#L${String(link.line)}`);
+    acc.allowedMap.set(edgeCit.keyString(), edgeCit);
+    acc.edges.push(new EdgeRecord(scope, doc.docKey, link.relation, link.target, edgeCit));
+  }
+
+  for (const ch of chunkDocument(doc, options.chunkOptions)) {
+    const chCit = new Citation(ch.citation[0], ch.citation[1]);
+    acc.allowedMap.set(chCit.keyString(), chCit);
+    acc.chunks.push(ch);
+  }
+}
+
+function summarizeBundleDocument(d: IngestedDocument): RagBundle["documents"][number] {
+  const base: RagBundle["documents"][number] = {
+    docKey: d.docKey,
+    title: d.title,
+    format: d.format,
+    digest: d.digest,
+  };
+  if (d.review !== undefined) {
+    base.review = d.review;
+  }
+  return base;
+}
+
 /** Build a deterministic, cited `RagBundle` from ingested documents. */
 export function buildBundle(
   documents: readonly IngestedDocument[],
   options: BuildBundleOptions,
 ): RagBundle {
   const scope = new Scope(options.issuer, options.tenant);
-  const allowedMap = new Map<string, Citation>();
-  const nodes: NodeRecord[] = [];
-  const edges: EdgeRecord[] = [];
-  const chunks: Chunk[] = [];
+  const acc: BundleAccumulator = {
+    allowedMap: new Map<string, Citation>(),
+    nodes: [],
+    edges: [],
+    chunks: [],
+  };
 
   for (const doc of documents) {
-    if (doc.issuer !== options.issuer || doc.tenant !== options.tenant) {
-      throw new Error(`document ${doc.docKey} scope mismatch`);
-    }
-    const nodeCit = new Citation(doc.digest, `${doc.docKey}#L1`);
-    allowedMap.set(nodeCit.keyString(), nodeCit);
-    nodes.push(new NodeRecord(scope, doc.docKey, nodeCit));
-
-    for (const link of doc.links) {
-      const edgeCit = new Citation(doc.digest, `${doc.docKey}#L${String(link.line)}`);
-      allowedMap.set(edgeCit.keyString(), edgeCit);
-      edges.push(new EdgeRecord(scope, doc.docKey, link.relation, link.target, edgeCit));
-    }
-
-    const docChunks = chunkDocument(doc, options.chunkOptions);
-    for (const ch of docChunks) {
-      const chCit = new Citation(ch.citation[0], ch.citation[1]);
-      allowedMap.set(chCit.keyString(), chCit);
-      chunks.push(ch);
-    }
+    ingestDocumentIntoBundle(doc, scope, options, acc);
   }
 
-  const allowedList = [...allowedMap.values()].sort((a, b) => Citation.compare(a, b));
+  const allowedList = [...acc.allowedMap.values()].sort((a, b) => Citation.compare(a, b));
   const context = new Context(scope, options.revision, allowedList);
-  const graph = Graph.build(context, nodes, edges);
+  const graph = Graph.build(context, acc.nodes, acc.edges);
   const exportBytes = graph.export(context);
   const graphSha256 = sha256Hex(exportBytes);
 
@@ -92,19 +122,8 @@ export function buildBundle(
     graphExportBase64: Buffer.from(exportBytes).toString("base64"),
     graphSha256,
     allowed: allowedList.map((c) => c.pair()),
-    documents: documents.map((d) => {
-      const base: RagBundle["documents"][number] = {
-        docKey: d.docKey,
-        title: d.title,
-        format: d.format,
-        digest: d.digest,
-      };
-      if (d.review !== undefined) {
-        base.review = d.review;
-      }
-      return base;
-    }),
-    chunks,
+    documents: documents.map(summarizeBundleDocument),
+    chunks: acc.chunks,
   };
 }
 
@@ -118,6 +137,26 @@ export function replayBundleGraph(bundle: RagBundle): { context: Context; graph:
   return { context, graph };
 }
 
+interface ChunkVerifyContext {
+  scope: readonly [string, string];
+  docDigests: ReadonlyMap<string, string>;
+  context: Context;
+  errors: string[];
+}
+
+function verifySingleChunk(ch: Chunk, ctx: ChunkVerifyContext): void {
+  if (ch.issuer !== ctx.scope[0] || ch.tenant !== ctx.scope[1]) {
+    ctx.errors.push(`chunk ${ch.chunkId} scope mismatch`);
+  }
+  if (ctx.docDigests.get(ch.docKey) !== ch.citation[0]) {
+    ctx.errors.push(`chunk ${ch.chunkId} digest mismatch`);
+  }
+  const cit = new Citation(ch.citation[0], ch.citation[1]);
+  if (!ctx.context.isAllowed(cit)) {
+    ctx.errors.push(`chunk ${ch.chunkId} citation not in allowed grant`);
+  }
+}
+
 /** Verify a `RagBundle` end-to-end: canonical replay, digest, scope, and chunk citations. */
 export function verifyBundle(bundle: RagBundle): BundleCheckReport {
   const errors: string[] = [];
@@ -128,20 +167,9 @@ export function verifyBundle(bundle: RagBundle): BundleCheckReport {
     const { context, graph } = replayBundleGraph(bundle);
     nodeCount = graph.nodeKeys(context).length;
     unresolvedCount = graph.unresolvedEdges(context).length;
-
     const docDigests = new Map(bundle.documents.map((d) => [d.docKey, d.digest]));
     for (const ch of bundle.chunks) {
-      if (ch.issuer !== bundle.scope[0] || ch.tenant !== bundle.scope[1]) {
-        errors.push(`chunk ${ch.chunkId} scope mismatch`);
-      }
-      const expectedDigest = docDigests.get(ch.docKey);
-      if (expectedDigest !== ch.citation[0]) {
-        errors.push(`chunk ${ch.chunkId} digest mismatch`);
-      }
-      const cit = new Citation(ch.citation[0], ch.citation[1]);
-      if (!context.isAllowed(cit)) {
-        errors.push(`chunk ${ch.chunkId} citation not in allowed grant`);
-      }
+      verifySingleChunk(ch, { scope: bundle.scope, docDigests, context, errors });
     }
   } catch (err) {
     errors.push(err instanceof Error ? err.message : String(err));

@@ -13,7 +13,7 @@ Zero runtime dependencies. Zero embeddings, vector databases, or background netw
 - **Cited Graph Core (`src/graphPort.ts` + `python/graph_port.py`)**: Scoped `(issuer, tenant)` projections where every node and edge carries a SHA-256 + `record#Lline` citation verified against an explicit grant. Missing endpoints stay explicitly marked as `unresolved` across canonical export and replay. TypeScript and Python produce identical byte-for-byte canonical ASCII JSON exports and SHA-256 digests.
 - **Deterministic Chunking (`src/chunker.ts`)**: Line-aligned, section- and page-aware chunking with canonical SHA-256 chunk IDs and bounded line overlap.
 - **Deterministic BM25 Retrieval (`src/retriever.ts`)**: Offline keyword retrieval with strict `(issuer, tenant)` isolation, per-term `queryTrace` (TF, DF, IDF, contribution), deterministic `chunkId` tie-breaking, and inherited extraction review flags.
-- **Ingestion Adapters (`src/adapters/`)**:
+- **Ingestion Adapters (`src/extractors/`)**:
   - Markdown / plain text (heading sections and `[[relation:type:id]]` / `[label](type:id)` links)
   - OOXML JSON from `sovereign-ooxml-text-extract` v0.3.0 (sheet/slide/section boundaries + `review.tier` / `review.flags`); `truncated`, `entryLimitReached` or non-empty `skippedEntries` mark the document and its chunks `review_required`
   - PDF JSON from `sovereign-pdf-extract` (`\f` page boundaries, page numbers + `review.tier` / `review.flags`); `truncated`, `pageLimitReached` or non-empty `skippedPages` mark the document and its chunks `review_required`

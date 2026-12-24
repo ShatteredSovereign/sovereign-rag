@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ingestMarkdown, ingestOoxml, ingestPdf } from "../src/adapters/index.js";
+import { ingestMarkdown, ingestOoxml, ingestPdf } from "../src/extractors/index.js";
 
 describe("Ingestion adapters", () => {
   it("ingests Markdown with heading sections and wiki/markdown links", () => {
