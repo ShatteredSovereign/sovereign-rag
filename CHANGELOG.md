@@ -4,6 +4,11 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-24
+
+### Added
+- Star on GitHub link, matching the rest of the Sovereign suite: on an interactive terminal outside CI, `--help`, `-h` and `<command> --help` end with `Star on GitHub: https://github.com/ShatteredSovereign/sovereign-rag` and a `Send feedback` line, and `feedback` prints the Star link after the issue URL. Piped or redirected output, CI (`CI` set), `--json`, usage errors and every other command print exactly what they printed in 0.1.1. There is no prompt, no stored state and no network call.
+
 ## [0.1.1] - 2026-12-24
 
 ### Changed

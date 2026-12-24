@@ -11,6 +11,7 @@ import { writeFileSync } from "node:fs";
 import { buildBundle, replayBundleGraph, verifyBundle } from "./bundle.js";
 import { checkForUpdate } from "./checkUpdate.js";
 import { loadInputDocument, parseFlags, readBoundedFile, readBundleFile } from "./cliHelpers.js";
+import { renderUsage, showInteractiveFooter, starLine } from "./cliFooter.js";
 import { buildFeedbackUrl } from "./feedback.js";
 import { Graph, sha256Hex } from "./graphPort.js";
 import { searchChunks } from "./retriever.js";
@@ -28,7 +29,7 @@ export const EXIT_FAILURE = 1;
 export const EXIT_USAGE = 2;
 
 /** Package version reported by CLI commands. */
-export const CLI_VERSION = "0.1.1";
+export const CLI_VERSION = "0.1.2";
 
 const MAX_QUERY_LENGTH = 2000;
 const DEFAULT_LOOKUP_LIMIT = 8;
@@ -41,6 +42,10 @@ export interface CliIo {
   stdout: (text: string) => void;
   /** Standard error writer. */
   stderr: (text: string) => void;
+  /** True when stdout is an interactive terminal. Omitted or false means non-interactive (pipes, CI). */
+  isInteractive?: boolean;
+  /** True when running under CI (`CI` set to anything but "false" or "0"). */
+  isCi?: boolean;
 }
 
 const DEFAULT_IO: CliIo = {
@@ -189,6 +194,7 @@ function runFeedback(args: readonly string[], io: CliIo): number {
   if (summary !== undefined) input.summary = summary;
   if (repro !== undefined) input.repro = repro;
   io.stdout(buildFeedbackUrl(input) + "\n");
+  io.stdout(starLine(showInteractiveFooter(io, flags.get("json") === "true")));
   return EXIT_OK;
 }
 
@@ -249,6 +255,10 @@ const COMMAND_HANDLERS: Readonly<Record<string, (a: readonly string[], o: CliIo)
   "check-update": runCheckUpdate,
 };
 
+function wantsJson(argv: readonly string[]): boolean {
+  return argv.includes("--json");
+}
+
 function isHelpRequest(cmd: string | undefined, rest: readonly string[]): boolean {
   if (cmd === "--help" || cmd === "-h") return true;
   return cmd !== undefined && (rest.includes("--help") || rest.includes("-h"));
@@ -262,7 +272,7 @@ function isVersionRequest(cmd: string): boolean {
 export async function runCli(argv: readonly string[], io: CliIo = DEFAULT_IO): Promise<number> {
   const [cmd, ...rest] = argv;
   if (isHelpRequest(cmd, rest)) {
-    io.stdout(USAGE);
+    io.stdout(renderUsage(USAGE, showInteractiveFooter(io, wantsJson(argv))));
     return EXIT_OK;
   }
   if (!cmd) {
