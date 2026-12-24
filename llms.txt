@@ -18,7 +18,7 @@ Documents (Markdown, plain text, and JSON from sovereign-ooxml-text-extract and 
 
 ## Install and minimal example
 
-Not on npm yet. From a checkout of the source:
+Install from npm with `npm install sovereign-rag`, or from a checkout of the source:
 
 ```sh
 npm ci
@@ -29,7 +29,7 @@ node dist/bin.js search bundle.json "audit reserve"
 
 ## Start here
 
-- [README](README.md): install from source, quickstart, CLI, public API, limits
+- [README](README.md): install, quickstart, CLI, public API, limits
 - [Examples](examples/README.md): runnable command-line and library walkthroughs on synthetic data
 - [Conformance suite](conformance/README.md): versioned cross-language JSON vectors
 - [Benchmarks](docs/benchmarks.md): measured results and the command to reproduce them
