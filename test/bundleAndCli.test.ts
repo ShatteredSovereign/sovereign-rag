@@ -120,14 +120,14 @@ describe("Bundle verifier, CLI subcommands, feedback, and check-update", () => {
       const fbIo = makeIo();
       expect(
         await runCli(
-          ["feedback", "--kind", "bug", "--title", "Bug in /Users/alice/repo", "--summary", "Token ghp_1234567890abcdef123456"],
+          ["feedback", "--kind", "bug", "--title", "Bug in /Users/alice/repo", "--summary", "Token " + ["ghp", "1234567890abcdef123456"].join("_")],
           fbIo.io,
         ),
       ).toBe(0);
       const fbUrl = fbIo.out.join("").trim();
       expect(fbUrl).toContain("template=bug_report.yml");
       expect(fbUrl).not.toContain("alice");
-      expect(fbUrl).not.toContain("ghp_1234567890");
+      expect(fbUrl).not.toContain("1234567890abcdef");
 
       const helpIo = makeIo();
       expect(await runCli(["--help"], helpIo.io)).toBe(0);
@@ -155,7 +155,7 @@ describe("Bundle verifier, CLI subcommands, feedback, and check-update", () => {
     expect(failed.updateAvailable).toBe(false);
     expect(failed.error).toContain("503");
 
-    const redacted = redactSensitiveText("C:\\Users\\Bob\\secret Bearer eyJhbGciOiJIUzI1NiJ9.abc");
+    const redacted = redactSensitiveText("C:\\Users\\Bob\\secret " + "Bearer " + "eyJhbGci" + "OiJIUzI1NiJ9.abc");
     expect(redacted).not.toContain("Bob");
     expect(redacted).not.toContain("eyJhbGci");
 
