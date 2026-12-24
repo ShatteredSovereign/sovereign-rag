@@ -4,6 +4,14 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-24
+
+### Changed
+- Patch release published to npm (`npm install sovereign-rag`). No code or behavior changes beyond the version number; this release lets the GitHub Actions release workflow publish through OIDC Trusted Publishing, with provenance.
+- README and `llms.txt` now say the package is on npm and show `npm install sovereign-rag`. Before, they said it was not on npm yet.
+
+## [0.1.0] - 2026-12-24
+
 ### Fixed
 
 - PDF ingestion: a partial extraction reported by `truncated`, `pageLimitReached` or a non-empty `skippedPages` now marks the document and every chunk `review_required`, with one flag per diagnostic (`output_truncated`, `page_limit_reached`, `page_skipped`, the same codes and `high` severity the extractor's own review report uses). Before, these diagnostics were ignored unless the optional extractor `review` report was present, so partial text could be indexed, retrieved and exported with no review flag. The flags carry through chunking, BM25 search hits and the bundle export. Extractor review flags and an explicit `review_required` keep working as before, a flag the extractor review already reports is not duplicated, and a complete extraction (`truncated: false`, `pageLimitReached: false`, `skippedPages: []`) is unchanged. Malformed diagnostic values fail closed to `review_required`. Limit: `emptyReason` (`not-a-pdf`, `invalid-pdf`, `encrypted`, `no-text`) is not mapped, because it describes an unreadable or text-free input rather than a partial read and is already reflected by the extractor review's `input_unreadable` flag when `review: true` was used.

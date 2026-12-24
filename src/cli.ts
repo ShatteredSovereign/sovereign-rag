@@ -28,7 +28,7 @@ export const EXIT_FAILURE = 1;
 export const EXIT_USAGE = 2;
 
 /** Package version reported by CLI commands. */
-export const CLI_VERSION = "0.1.0";
+export const CLI_VERSION = "0.1.1";
 
 const MAX_QUERY_LENGTH = 2000;
 const DEFAULT_LOOKUP_LIMIT = 8;

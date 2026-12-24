@@ -6,7 +6,7 @@ Zero runtime dependencies. Zero embeddings, vector databases, or background netw
 
 ![sovereign-rag terminal demo](docs/demo.gif)
 
-**Status: 0.1.0, not yet published to npm.** Install from source as shown below.
+**Status: 0.1.1, published on npm as [`sovereign-rag`](https://www.npmjs.com/package/sovereign-rag).**
 
 ## What It Does
 
@@ -19,9 +19,15 @@ Zero runtime dependencies. Zero embeddings, vector databases, or background netw
   - PDF JSON from `sovereign-pdf-extract` (`\f` page boundaries, page numbers + `review.tier` / `review.flags`); `truncated`, `pageLimitReached` or non-empty `skippedPages` mark the document and its chunks `review_required`
 - **Read-Only Local Web Viewer (`src/viewer.ts`)**: Binds strictly to `127.0.0.1`, validates incoming `Host` headers against DNS rebinding, enforces `GET`/`HEAD` only (HTTP 405 on mutations), serves zero external assets, and applies `Content-Security-Policy: default-src 'none'; script-src 'self'` with strict HTML escaping.
 
-## Install (from source)
+## Install
 
-sovereign-rag is an **ES module package** and needs **Node.js 22.12 or newer**. It is not on npm yet, so build it from a checkout of the source:
+sovereign-rag is an **ES module package** and needs **Node.js 22.12 or newer**.
+
+```sh
+npm install sovereign-rag
+```
+
+To build it from a checkout of the source instead:
 
 ```sh
 cd sovereign-rag   # a checkout of this repository
@@ -35,7 +41,7 @@ To use the `sovereign-rag` command and the library from another project, pack th
 ```sh
 npm pack
 cd ../my-project
-npm install ../sovereign-rag/sovereign-rag-0.1.0.tgz
+npm install ../sovereign-rag/sovereign-rag-0.1.1.tgz
 npx sovereign-rag --version
 ```
 
