@@ -6,7 +6,7 @@ Zero runtime dependencies. Zero embeddings, vector databases, or background netw
 
 ![sovereign-rag terminal demo](docs/demo.gif)
 
-**Status: 0.1.1, published on npm as [`sovereign-rag`](https://www.npmjs.com/package/sovereign-rag).**
+**Status: 0.1.2, published on npm as [`sovereign-rag`](https://www.npmjs.com/package/sovereign-rag).**
 
 ## What It Does
 
@@ -41,7 +41,7 @@ To use the `sovereign-rag` command and the library from another project, pack th
 ```sh
 npm pack
 cd ../my-project
-npm install ../sovereign-rag/sovereign-rag-0.1.1.tgz
+npm install ../sovereign-rag/sovereign-rag-0.1.2.tgz
 npx sovereign-rag --version
 ```
 
@@ -82,6 +82,7 @@ check-update [--json]
 
 - `--help`, `-h`, and `<command> --help` or `<command> -h` print the full usage and exit 0.
 - `--version` and `-v` print the version and exit 0.
+- On an interactive terminal outside CI, `--help` ends with a `Star on GitHub` link and a `Send feedback` line, and `feedback` prints the Star link after the issue URL. Piped output, CI and `--json` never show them.
 - Exit codes: **0** success, **1** the command ran but failed (a file could not be read, `check` found a problem, `replay` rejected a snapshot, `serve` refused a host), **2** usage error (unknown command, missing arguments, no command, or a search query over 2,000 characters).
 
 `check-update` is manual only and is the only command that makes a network call:
