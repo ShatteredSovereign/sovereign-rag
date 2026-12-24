@@ -7,16 +7,13 @@
  * @packageDocumentation
  */
 
-import { readFileSync, writeFileSync } from "node:fs";
-import { basename, extname } from "node:path";
-import { ingestMarkdown, ingestOoxml, ingestPdf } from "./adapters/index.js";
-import type { OoxmlExtractorOutput } from "./adapters/index.js";
+import { writeFileSync } from "node:fs";
 import { buildBundle, replayBundleGraph, verifyBundle } from "./bundle.js";
 import { checkForUpdate } from "./checkUpdate.js";
+import { loadInputDocument, parseFlags, readBoundedFile, readBundleFile } from "./cliHelpers.js";
 import { buildFeedbackUrl } from "./feedback.js";
 import { Graph, sha256Hex } from "./graphPort.js";
 import { searchChunks } from "./retriever.js";
-import type { IngestedDocument, RagBundle } from "./types.js";
 import { startViewerServer } from "./viewer.js";
 
 /**
@@ -33,6 +30,11 @@ export const EXIT_USAGE = 2;
 /** Package version reported by CLI commands. */
 export const CLI_VERSION = "0.1.0";
 
+const MAX_QUERY_LENGTH = 2000;
+const DEFAULT_LOOKUP_LIMIT = 8;
+const DEFAULT_SEARCH_LIMIT = 10;
+const DEFAULT_SERVE_PORT = 4173;
+
 /** Output stream sinks for testable CLI execution. */
 export interface CliIo {
   /** Standard output writer. */
@@ -45,90 +47,6 @@ const DEFAULT_IO: CliIo = {
   stdout: (t: string) => process.stdout.write(t),
   stderr: (t: string) => process.stderr.write(t),
 };
-
-interface ParsedArgs {
-  flags: Map<string, string>;
-  positionals: string[];
-}
-
-function parseFlags(args: readonly string[]): ParsedArgs {
-  const flags = new Map<string, string>();
-  const positionals: string[] = [];
-  for (let i = 0; i < args.length; i += 1) {
-    const arg = args[i] ?? "";
-    if (arg.startsWith("--")) {
-      const key = arg.slice(2);
-      const next = args[i + 1];
-      if (next !== undefined && !next.startsWith("--")) {
-        flags.set(key, next);
-        i += 1;
-      } else {
-        flags.set(key, "true");
-      }
-    } else {
-      positionals.push(arg);
-    }
-  }
-  return { flags, positionals };
-}
-
-function sanitizeKeySlug(name: string): string {
-  const cleaned = name.replace(/[^A-Za-z0-9_.-]+/g, "-").replace(/^[^A-Za-z0-9]+/, "");
-  return (cleaned.length > 0 ? cleaned : "item").slice(0, 79);
-}
-
-/**
- * Recognize `sovereign-pdf-extract` JSON. Layout output has `pages`, multi-page text contains
- * form feeds, and every JSON output carries `pageCount` plus the PDF-only diagnostics
- * `pageLimitReached` and `skippedPages`. Without the last three, a single-page PDF JSON
- * written without `--layout` was routed to the OOXML adapter and lost its PDF diagnostics.
- */
-function isPdfExtractionJson(parsed: Record<string, unknown>): boolean {
-  if ("pages" in parsed || "pageCount" in parsed || "pageLimitReached" in parsed || "skippedPages" in parsed) {
-    return true;
-  }
-  return typeof parsed["text"] === "string" && parsed["text"].includes("");
-}
-
-function loadInputDocument(filePath: string, issuer: string, tenant: string): IngestedDocument {
-  const ext = extname(filePath).toLowerCase();
-  const base = basename(filePath, ext);
-  const slug = sanitizeKeySlug(base);
-  const raw = readFileSync(filePath);
-
-  if (ext === ".json") {
-    const parsed = JSON.parse(raw.toString("utf8")) as Record<string, unknown>;
-    if (isPdfExtractionJson(parsed)) {
-      return ingestPdf({
-        docKey: `pdf:${slug}`,
-        issuer,
-        tenant,
-        title: basename(filePath),
-        extraction: parsed,
-      });
-    }
-    return ingestOoxml({
-      docKey: `ooxml:${slug}`,
-      issuer,
-      tenant,
-      title: basename(filePath),
-      extraction: parsed as unknown as OoxmlExtractorOutput,
-    });
-  }
-
-  return ingestMarkdown({
-    docKey: `doc:${slug}`,
-    issuer,
-    tenant,
-    title: basename(filePath),
-    content: new Uint8Array(raw),
-    plainText: ext === ".txt",
-  });
-}
-
-function readBundleFile(path: string): RagBundle {
-  return JSON.parse(readFileSync(path, "utf8")) as RagBundle;
-}
 
 function runBuild(args: readonly string[], io: CliIo): number {
   const { flags, positionals } = parseFlags(args);
@@ -149,7 +67,7 @@ function runBuild(args: readonly string[], io: CliIo): number {
   } else {
     io.stdout(json);
   }
-  return 0;
+  return EXIT_OK;
 }
 
 function runLookup(args: readonly string[], io: CliIo): number {
@@ -162,10 +80,10 @@ function runLookup(args: readonly string[], io: CliIo): number {
   }
   const bundle = readBundleFile(bundlePath);
   const { context, graph } = replayBundleGraph(bundle);
-  const limit = flags.has("limit") ? Number(flags.get("limit")) : 8;
+  const limit = flags.has("limit") ? Number(flags.get("limit")) : DEFAULT_LOOKUP_LIMIT;
   const offset = flags.has("offset") ? Number(flags.get("offset")) : 0;
   io.stdout(JSON.stringify(graph.lookup(context, key, { limit, offset }), null, 2) + "\n");
-  return 0;
+  return EXIT_OK;
 }
 
 function runSearch(args: readonly string[], io: CliIo): number {
@@ -176,19 +94,19 @@ function runSearch(args: readonly string[], io: CliIo): number {
     io.stderr("Usage: sovereign-rag search <bundle.json> <query> [--limit N]\n");
     return EXIT_USAGE;
   }
-  if (query.length > 2000) {
-    io.stderr("Error: search query exceeds maximum length of 2000 characters\n");
+  if (query.length > MAX_QUERY_LENGTH) {
+    io.stderr(`Error: search query exceeds maximum length of ${String(MAX_QUERY_LENGTH)} characters\n`);
     return EXIT_USAGE;
   }
   const bundle = readBundleFile(bundlePath);
-  const limit = flags.has("limit") ? Number(flags.get("limit")) : 10;
+  const limit = flags.has("limit") ? Number(flags.get("limit")) : DEFAULT_SEARCH_LIMIT;
   const result = searchChunks(bundle.chunks, query, {
     issuer: bundle.scope[0],
     tenant: bundle.scope[1],
     limit,
   });
   io.stdout(JSON.stringify(result, null, 2) + "\n");
-  return 0;
+  return EXIT_OK;
 }
 
 function runExport(args: readonly string[], io: CliIo): number {
@@ -208,7 +126,7 @@ function runExport(args: readonly string[], io: CliIo): number {
   } else {
     io.stdout(new TextDecoder("ascii").decode(bytes) + "\n");
   }
-  return 0;
+  return EXIT_OK;
 }
 
 function runReplay(args: readonly string[], io: CliIo): number {
@@ -222,12 +140,12 @@ function runReplay(args: readonly string[], io: CliIo): number {
   }
   const bundle = readBundleFile(bundlePath);
   const { context } = replayBundleGraph(bundle);
-  const data = new Uint8Array(readFileSync(snapshotPath));
+  const data = new Uint8Array(readBoundedFile(snapshotPath));
   const replayed = Graph.replay(context, data, expected);
   io.stdout(
     JSON.stringify({ ok: true, sha256: expected, nodes: replayed.nodeKeys(context).length }, null, 2) + "\n",
   );
-  return 0;
+  return EXIT_OK;
 }
 
 function runCheck(args: readonly string[], io: CliIo): number {
@@ -251,13 +169,13 @@ async function runServe(args: readonly string[], io: CliIo): Promise<number> {
   }
   const bundle = readBundleFile(bundlePath);
   const host = flags.get("host") ?? "127.0.0.1";
-  const port = flags.has("port") ? Number(flags.get("port")) : 4173;
+  const port = flags.has("port") ? Number(flags.get("port")) : DEFAULT_SERVE_PORT;
   const handle = await startViewerServer(bundle, { host, port });
   io.stdout(`sovereign-rag read-only viewer listening at ${handle.url}\n`);
   if (flags.get("once") === "true") {
     await handle.close();
   }
-  return 0;
+  return EXIT_OK;
 }
 
 function runFeedback(args: readonly string[], io: CliIo): number {
@@ -271,7 +189,7 @@ function runFeedback(args: readonly string[], io: CliIo): number {
   if (summary !== undefined) input.summary = summary;
   if (repro !== undefined) input.repro = repro;
   io.stdout(buildFeedbackUrl(input) + "\n");
-  return 0;
+  return EXIT_OK;
 }
 
 async function runCheckUpdate(args: readonly string[], io: CliIo): Promise<number> {
@@ -319,39 +237,43 @@ export const USAGE = [
   "",
 ].join("\n");
 
-function printHelp(io: CliIo): number {
-  io.stdout(USAGE);
-  return EXIT_OK;
+const COMMAND_HANDLERS: Readonly<Record<string, (a: readonly string[], o: CliIo) => number | Promise<number>>> = {
+  build: runBuild,
+  lookup: runLookup,
+  search: runSearch,
+  export: runExport,
+  replay: runReplay,
+  check: runCheck,
+  serve: runServe,
+  feedback: runFeedback,
+  "check-update": runCheckUpdate,
+};
+
+function isHelpRequest(cmd: string | undefined, rest: readonly string[]): boolean {
+  if (cmd === "--help" || cmd === "-h") return true;
+  return cmd !== undefined && (rest.includes("--help") || rest.includes("-h"));
 }
 
-function wantsHelp(args: readonly string[]): boolean {
-  return args.includes("--help") || args.includes("-h");
+function isVersionRequest(cmd: string): boolean {
+  return cmd === "--version" || cmd === "-v";
 }
 
 /** Execute a `sovereign-rag` CLI invocation and return an exit code. */
 export async function runCli(argv: readonly string[], io: CliIo = DEFAULT_IO): Promise<number> {
   const [cmd, ...rest] = argv;
-  if (cmd === "--help" || cmd === "-h" || (cmd !== undefined && wantsHelp(rest))) return printHelp(io);
+  if (isHelpRequest(cmd, rest)) {
+    io.stdout(USAGE);
+    return EXIT_OK;
+  }
   if (!cmd) {
     io.stderr(USAGE);
     return EXIT_USAGE;
   }
-  if (cmd === "--version" || cmd === "-v") {
+  if (isVersionRequest(cmd)) {
     io.stdout(CLI_VERSION + "\n");
     return EXIT_OK;
   }
-  const handlers: Record<string, (a: readonly string[], o: CliIo) => number | Promise<number>> = {
-    build: runBuild,
-    lookup: runLookup,
-    search: runSearch,
-    export: runExport,
-    replay: runReplay,
-    check: runCheck,
-    serve: runServe,
-    feedback: runFeedback,
-    "check-update": runCheckUpdate,
-  };
-  const handler = handlers[cmd];
+  const handler = COMMAND_HANDLERS[cmd];
   if (!handler) {
     io.stderr(`Unknown command: ${cmd}\n\n` + USAGE);
     return EXIT_USAGE;

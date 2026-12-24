@@ -34,15 +34,16 @@ export function booleanDiagnosticIndicatesPartial(value: unknown): boolean {
   return value !== undefined && value !== null && value !== false && value !== 0;
 }
 
+function numericSkippedCount(value: number): number {
+  if (value === 0) return 0;
+  return Number.isFinite(value) && value > 0 ? value : 1;
+}
+
 /** Count the skipped items a list-style diagnostic describes, failing closed on malformed values. */
 export function skippedItemCount(value: unknown): number {
-  if (value === undefined || value === null) return 0;
+  if (value === undefined || value === null || value === false) return 0;
   if (Array.isArray(value)) return value.length;
-  if (typeof value === "number") {
-    if (value === 0) return 0;
-    return Number.isFinite(value) && value > 0 ? value : 1;
-  }
-  if (value === false) return 0;
+  if (typeof value === "number") return numericSkippedCount(value);
   return 1;
 }
 

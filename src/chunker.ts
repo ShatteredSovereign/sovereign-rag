@@ -1,3 +1,9 @@
+/**
+ * Deterministic, line-anchored document chunking with configurable overlap.
+ *
+ * @packageDocumentation
+ */
+
 import { canonicalJsonBytes, sha256Hex } from './graphPort.js';
 import type { Chunk, ChunkOptions, DocumentSection, IngestedDocument } from './types.js';
 
@@ -76,22 +82,27 @@ function findChunkEnd(lines: string[], startLine: number, endLine: number, maxCh
   return lastLine;
 }
 
+interface ChunkSpan {
+  startLine: number;
+  endLine: number;
+  text: string;
+}
+
+interface SectionChunkConfig {
+  lines: string[];
+  maxChars: number;
+  overlapLines: number;
+}
+
 /**
  * Build a single chunk with a deterministic identifier and citation pair.
  * @param doc the ingested document.
  * @param section the section the chunk belongs to.
- * @param startLine first line (1-based inclusive) of the chunk.
- * @param endLine last line (1-based inclusive) of the chunk.
- * @param text joined chunk text.
+ * @param span line range and text for the chunk.
  * @returns the constructed chunk.
  */
-function buildChunk(
-  doc: IngestedDocument,
-  section: DocumentSection,
-  startLine: number,
-  endLine: number,
-  text: string,
-): Chunk {
+function buildChunk(doc: IngestedDocument, section: DocumentSection, span: ChunkSpan): Chunk {
+  const { startLine, endLine, text } = span;
   const chunk: Chunk = {
     chunkId: sha256Hex(canonicalJsonBytes({ docKey: doc.docKey, startLine, endLine, text })),
     docKey: doc.docKey,
@@ -116,32 +127,24 @@ function buildChunk(
  * Chunk one section into line-aligned chunks with bounded overlap.
  * @param doc the ingested document.
  * @param section the section to chunk.
- * @param lines all document lines.
- * @param maxChars maximum joined character length for a chunk.
- * @param overlapLines number of lines repeated between consecutive chunks.
+ * @param config lines, maxChars, and overlapLines settings.
  * @returns the chunks produced for the section, in document order.
  */
-function chunkSection(
-  doc: IngestedDocument,
-  section: DocumentSection,
-  lines: string[],
-  maxChars: number,
-  overlapLines: number,
-): Chunk[] {
+function chunkSection(doc: IngestedDocument, section: DocumentSection, config: SectionChunkConfig): Chunk[] {
   const chunks: Chunk[] = [];
   const startLine: number = Math.max(1, section.startLine);
-  const endLine: number = Math.min(lines.length, section.endLine);
+  const endLine: number = Math.min(config.lines.length, section.endLine);
   let cursor = startLine;
   while (cursor <= endLine) {
-    const lastLine: number = findChunkEnd(lines, cursor, endLine, maxChars);
-    const text: string = lines.slice(cursor - 1, lastLine).join('\n');
+    const lastLine: number = findChunkEnd(config.lines, cursor, endLine, config.maxChars);
+    const text: string = config.lines.slice(cursor - 1, lastLine).join('\n');
     if (text.trim().length > 0) {
-      chunks.push(buildChunk(doc, section, cursor, lastLine, text));
+      chunks.push(buildChunk(doc, section, { startLine: cursor, endLine: lastLine, text }));
     }
     if (lastLine >= endLine) {
       break;
     }
-    cursor = Math.max(cursor + 1, lastLine + 1 - overlapLines);
+    cursor = Math.max(cursor + 1, lastLine + 1 - config.overlapLines);
   }
   return chunks;
 }
@@ -159,7 +162,7 @@ export function chunkDocument(doc: IngestedDocument, options?: ChunkOptions): Ch
   const sections: DocumentSection[] = resolveSections(doc, lines.length);
   const chunks: Chunk[] = [];
   for (const section of sections) {
-    for (const chunk of chunkSection(doc, section, lines, maxChars, overlapLines)) {
+    for (const chunk of chunkSection(doc, section, { lines, maxChars, overlapLines })) {
       chunks.push(chunk);
     }
   }

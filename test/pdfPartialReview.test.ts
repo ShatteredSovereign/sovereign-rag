@@ -4,8 +4,8 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { buildBundle, chunkDocument, ingestPdf, searchChunks, verifyBundle } from "../src/index.js";
 import type { Chunk, IngestedDocument, RagBundle } from "../src/index.js";
-import { pdfPartialExtractionFlags } from "../src/adapters/pdfPartial.js";
-import { mergePartialReview } from "../src/adapters/partialReview.js";
+import { pdfPartialExtractionFlags } from "../src/extractors/pdfPartial.js";
+import { mergePartialReview } from "../src/extractors/partialReview.js";
 import { runCli } from "../src/cli.js";
 
 const SCOPE = { issuer: "org", tenant: "t1" };
@@ -107,11 +107,15 @@ describe("PDF partial-extraction diagnostics raise review_required", () => {
   });
 
   it("flags truncated alone on the document, every chunk, retrieval hits and the exported bundle", () => {
-    expectFlaggedEverywhere(pipeline(pdfJson({ truncated: true })), ["output_truncated"]);
+    const p = pipeline(pdfJson({ truncated: true }));
+    expect(p.doc.review?.tier).toBe("review_required");
+    expectFlaggedEverywhere(p, ["output_truncated"]);
   });
 
   it("flags pageLimitReached alone on the document, every chunk, retrieval hits and the exported bundle", () => {
-    expectFlaggedEverywhere(pipeline(pdfJson({ pageLimitReached: true })), ["page_limit_reached"]);
+    const p = pipeline(pdfJson({ pageLimitReached: true }));
+    expect(p.doc.review?.tier).toBe("review_required");
+    expectFlaggedEverywhere(p, ["page_limit_reached"]);
   });
 
   it("flags skippedPages alone, with page numbers and reasons, everywhere", () => {
@@ -144,7 +148,9 @@ describe("PDF partial-extraction diagnostics raise review_required", () => {
     ["truncated + skippedPages", { truncated: true, skippedPages: [{ page: 2, reason: "error" }] }, ["output_truncated", "page_skipped"]],
     ["pageLimitReached + skippedPages", { pageLimitReached: true, skippedPages: [{ page: 2, reason: "error" }] }, ["page_limit_reached", "page_skipped"]],
   ])("flags combined diagnostics: %s", (_label, extra, codes) => {
-    expectFlaggedEverywhere(pipeline(pdfJson(extra)), codes);
+    const p = pipeline(pdfJson(extra));
+    expect(p.doc.review?.tier).toBe("review_required");
+    expectFlaggedEverywhere(p, codes);
   });
 
   it("flags a layout-shaped payload supplied through pages rather than text", () => {
@@ -155,6 +161,7 @@ describe("PDF partial-extraction diagnostics raise review_required", () => {
       ],
       skippedPages: [{ page: 5, reason: "error" }],
     });
+    expect(p.doc.review?.tier).toBe("review_required");
     expectFlaggedEverywhere(p, ["page_skipped"]);
   });
 
@@ -247,7 +254,9 @@ describe("PDF partial-extraction diagnostics raise review_required", () => {
     ["clean review report", { review: { tier: "clean", flags: [] } }],
     ["emptyReason no-text only", { emptyReason: "no-text" }],
   ])("does not flag a negative control: %s", (_label, extra) => {
-    expectUnflagged(pipeline(pdfJson(extra)));
+    const p = pipeline(pdfJson(extra));
+    expect(p.doc.review?.tier ?? "clean").toBe("clean");
+    expectUnflagged(p);
   });
 
   it("keeps a review_recommended complete extraction at review_recommended", () => {
@@ -283,6 +292,7 @@ describe("PDF partial-extraction diagnostics: malformed and adversarial values",
     const doc = ingest(pdfJson(extra), "a".repeat(64));
     const chunks = chunkDocument(doc, { maxChars: 40, overlapLines: 0 });
     const bundle = buildBundle([doc], { ...SCOPE, revision: "r1", chunkOptions: { maxChars: 40, overlapLines: 0 } });
+    expect(doc.review?.tier).toBe("review_required");
     expectFlaggedEverywhere({ doc, chunks, bundle, reloaded: JSON.parse(JSON.stringify(bundle)) as RagBundle }, [code]);
   });
 

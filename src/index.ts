@@ -49,14 +49,14 @@ export { chunkDocument } from "./chunker.js";
 export { tokenize, searchChunks } from "./retriever.js";
 
 // Ingestion adapters
-export { ingestMarkdown, type MarkdownIngestInput } from "./adapters/markdown.js";
-export { ingestOoxml, type OoxmlExtractorOutput, type OoxmlIngestInput } from "./adapters/ooxml.js";
-export { ingestPdf, type PdfExtractorOutput, type PdfExtractorPage, type PdfIngestInput } from "./adapters/pdf.js";
+export { ingestMarkdown, type MarkdownIngestInput } from "./extractors/markdown.js";
+export { ingestOoxml, type OoxmlExtractorOutput, type OoxmlIngestInput } from "./extractors/ooxml.js";
+export { ingestPdf, type PdfExtractorOutput, type PdfExtractorPage, type PdfIngestInput } from "./extractors/pdf.js";
 export {
   normalizeExtractorReview,
   type RawExtractorReviewFlag,
   type RawExtractorReviewReport,
-} from "./adapters/reviewHelper.js";
+} from "./extractors/reviewHelper.js";
 
 // Bundles
 export { buildBundle, replayBundleGraph, verifyBundle } from "./bundle.js";

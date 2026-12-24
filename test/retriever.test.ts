@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { chunkDocument } from "../src/chunker.js";
-import { ingestMarkdown, ingestOoxml } from "../src/adapters/index.js";
+import { ingestMarkdown, ingestOoxml } from "../src/extractors/index.js";
 import { searchChunks, tokenize } from "../src/retriever.js";
 import type { Chunk } from "../src/types.js";
 

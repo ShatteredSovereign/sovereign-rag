@@ -83,27 +83,23 @@ function buildPagesFromText(rawText: string): { page: number; text: string }[] {
     .map((part, idx) => ({ page: idx + 1, text: part }));
 }
 
-/** Ingest a \`sovereign-pdf-extract\` JSON object into an \`IngestedDocument\`. */
-export function ingestPdf(input: PdfIngestInput): IngestedDocument {
-  const { extraction } = input;
-  const pageList =
-    typeof extraction.text === "string"
-      ? buildPagesFromText(extraction.text)
-      : Array.isArray(extraction.pages) && extraction.pages.length > 0
-        ? buildPagesFromStructured(extraction.pages)
-        : null;
-
-  if (pageList === null) {
-    throw new Error("PDF extraction payload must include string text or pages array");
+function resolvePdfPages(extraction: PdfExtractorOutput): { page: number; text: string }[] {
+  if (typeof extraction.text === "string") return buildPagesFromText(extraction.text);
+  if (Array.isArray(extraction.pages) && extraction.pages.length > 0) {
+    return buildPagesFromStructured(extraction.pages);
   }
+  throw new Error("PDF extraction payload must include string text or pages array");
+}
 
+function collectPdfSections(pageList: readonly { page: number; text: string }[]): {
+  allLines: string[];
+  sections: DocumentSection[];
+} {
   const allLines: string[] = [];
   const sections: DocumentSection[] = [];
   for (const entry of pageList) {
     const startLine = allLines.length + 1;
-    for (const l of entry.text.split("\n")) {
-      allLines.push(l);
-    }
+    allLines.push(...entry.text.split("\n"));
     sections.push({
       label: "Page " + String(entry.page),
       startLine,
@@ -111,6 +107,13 @@ export function ingestPdf(input: PdfIngestInput): IngestedDocument {
       page: entry.page,
     });
   }
+  return { allLines, sections };
+}
+
+/** Ingest a `sovereign-pdf-extract` JSON object into an `IngestedDocument`. */
+export function ingestPdf(input: PdfIngestInput): IngestedDocument {
+  const { extraction } = input;
+  const { allLines, sections } = collectPdfSections(resolvePdfPages(extraction));
 
   const digest = input.sourceDigest ?? sha256Hex(canonicalJsonBytes(extraction));
   const review = mergePartialReview(

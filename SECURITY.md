@@ -8,7 +8,7 @@
 
 ## Reporting a Vulnerability
 
-Please report security vulnerabilities privately via GitHub Security Advisories for `ShatteredSovereign/sovereign-rag` rather than opening a public issue.
+Please report security vulnerabilities privately via GitHub Security Advisories (https://github.com/ShatteredSovereign/sovereign-rag/security/advisories/new) rather than opening a public issue.
 
 We focus especially on:
 - Cross-tenant or cross-issuer scope isolation bypasses in `Graph` or retrieval queries

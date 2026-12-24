@@ -19,6 +19,12 @@ import { searchChunks } from "./retriever.js";
 import type { RagBundle } from "./types.js";
 
 const MAX_QUERY_CHARS = 2000;
+const HTTP_OK = 200;
+const HTTP_BAD_REQUEST = 400;
+const HTTP_FORBIDDEN = 403;
+const HTTP_NOT_FOUND = 404;
+const HTTP_METHOD_NOT_ALLOWED = 405;
+const DEFAULT_VIEWER_PORT = 4173;
 
 const CSP_HEADER = [
   "default-src 'none'",
@@ -163,7 +169,7 @@ function renderIndexHtml(bundle: RagBundle, graph: Graph, context: Context): str
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>sovereign-rag — Local Read-Only Viewer</title>
+<title>sovereign-rag - Local Read-Only Viewer</title>
 <style>
 body{font-family:system-ui,sans-serif;max-width:960px;margin:2rem auto;padding:0 1rem;color:#111;background:#fafafa}
 h1,h2{margin-top:1.5rem}
@@ -190,99 +196,125 @@ ${flagRows}
 </html>`;
 }
 
-function handleApiRoute(
-  url: URL,
-  bundle: RagBundle,
-  graph: Graph,
-  context: Context,
+interface ViewerRequestContext {
+  getBoundPort: () => number;
+  indexHtml: string;
+  bundle: RagBundle;
+  graph: Graph;
+  context: Context;
+}
+
+type ApiRouteHandler = (url: URL, res: ServerResponse, ctx: ViewerRequestContext) => void;
+
+function handleSummaryRoute(_url: URL, res: ServerResponse, ctx: ViewerRequestContext): void {
+  sendJson(res, HTTP_OK, {
+    scope: ctx.bundle.scope,
+    revision: ctx.bundle.revision,
+    graphSha256: ctx.bundle.graphSha256,
+    nodes: ctx.graph.nodeKeys(ctx.context).length,
+    chunks: ctx.bundle.chunks.length,
+    unresolved: ctx.graph.unresolvedEdges(ctx.context).length,
+  });
+}
+
+function handleNodesRoute(_url: URL, res: ServerResponse, ctx: ViewerRequestContext): void {
+  sendJson(res, HTTP_OK, { nodes: ctx.graph.nodeKeys(ctx.context) });
+}
+
+function handleUnresolvedRoute(_url: URL, res: ServerResponse, ctx: ViewerRequestContext): void {
+  sendJson(res, HTTP_OK, { unresolved: ctx.graph.unresolvedEdges(ctx.context) });
+}
+
+function handleReviewRoute(_url: URL, res: ServerResponse, ctx: ViewerRequestContext): void {
+  const flagged = ctx.bundle.documents.filter((d) => d.review && d.review.flags.length > 0);
+  sendJson(res, HTTP_OK, { documents: flagged });
+}
+
+function handleLookupRoute(url: URL, res: ServerResponse, ctx: ViewerRequestContext): void {
+  const key = url.searchParams.get("key") ?? "";
+  try {
+    sendJson(res, HTTP_OK, ctx.graph.lookup(ctx.context, key));
+  } catch (err) {
+    sendJson(res, HTTP_BAD_REQUEST, { error: err instanceof Error ? err.message : "invalid key" });
+  }
+}
+
+function handleSearchRoute(url: URL, res: ServerResponse, ctx: ViewerRequestContext): void {
+  const q = url.searchParams.get("q") ?? "";
+  if (q.length > MAX_QUERY_CHARS) {
+    sendJson(res, HTTP_BAD_REQUEST, {
+      error: `query exceeds maximum length of ${String(MAX_QUERY_CHARS)} characters`,
+    });
+    return;
+  }
+  const result = searchChunks(ctx.bundle.chunks, q, {
+    issuer: ctx.bundle.scope[0],
+    tenant: ctx.bundle.scope[1],
+  });
+  sendJson(res, HTTP_OK, result);
+}
+
+const API_ROUTES: Readonly<Record<string, ApiRouteHandler>> = {
+  "/api/summary": handleSummaryRoute,
+  "/api/nodes": handleNodesRoute,
+  "/api/unresolved": handleUnresolvedRoute,
+  "/api/review": handleReviewRoute,
+  "/api/lookup": handleLookupRoute,
+  "/api/search": handleSearchRoute,
+};
+
+function handleApiRoute(url: URL, res: ServerResponse, ctx: ViewerRequestContext): void {
+  const handler = API_ROUTES[url.pathname];
+  if (!handler) {
+    sendJson(res, HTTP_NOT_FOUND, { error: "not found" });
+    return;
+  }
+  handler(url, res, ctx);
+}
+
+function sendStaticAsset(
   res: ServerResponse,
+  contentType: string,
+  body: string,
+  method: string,
 ): void {
-  if (url.pathname === "/api/summary") {
-    sendJson(res, 200, {
-      scope: bundle.scope,
-      revision: bundle.revision,
-      graphSha256: bundle.graphSha256,
-      nodes: graph.nodeKeys(context).length,
-      chunks: bundle.chunks.length,
-      unresolved: graph.unresolvedEdges(context).length,
-    });
+  setSecurityHeaders(res, contentType);
+  res.statusCode = HTTP_OK;
+  res.end(method === "HEAD" ? undefined : body);
+}
+
+function routeViewerPath(url: URL, method: string, res: ServerResponse, ctx: ViewerRequestContext): void {
+  if (url.pathname === "/") {
+    sendStaticAsset(res, "text/html; charset=utf-8", ctx.indexHtml, method);
     return;
   }
-  if (url.pathname === "/api/nodes") {
-    sendJson(res, 200, { nodes: graph.nodeKeys(context) });
+  if (url.pathname === "/app.js") {
+    sendStaticAsset(res, "application/javascript; charset=utf-8", APP_JS, method);
     return;
   }
-  if (url.pathname === "/api/unresolved") {
-    sendJson(res, 200, { unresolved: graph.unresolvedEdges(context) });
+  if (url.pathname.startsWith("/api/")) {
+    handleApiRoute(url, res, ctx);
     return;
   }
-  if (url.pathname === "/api/review") {
-    const flagged = bundle.documents.filter((d) => d.review && d.review.flags.length > 0);
-    sendJson(res, 200, { documents: flagged });
-    return;
-  }
-  if (url.pathname === "/api/lookup") {
-    const key = url.searchParams.get("key") ?? "";
-    try {
-      sendJson(res, 200, graph.lookup(context, key));
-    } catch (err) {
-      sendJson(res, 400, { error: err instanceof Error ? err.message : "invalid key" });
-    }
-    return;
-  }
-  if (url.pathname === "/api/search") {
-    const q = url.searchParams.get("q") ?? "";
-    if (q.length > MAX_QUERY_CHARS) {
-      sendJson(res, 400, { error: `query exceeds maximum length of ${String(MAX_QUERY_CHARS)} characters` });
-      return;
-    }
-    const result = searchChunks(bundle.chunks, q, {
-      issuer: bundle.scope[0],
-      tenant: bundle.scope[1],
-    });
-    sendJson(res, 200, result);
-    return;
-  }
-  sendJson(res, 404, { error: "not found" });
+  sendJson(res, HTTP_NOT_FOUND, { error: "not found" });
 }
 
 function dispatchViewerRequest(
   req: IncomingMessage,
   res: ServerResponse,
-  boundPort: number,
-  indexHtml: string,
-  bundle: RagBundle,
-  graph: Graph,
-  context: Context,
+  ctx: ViewerRequestContext,
 ): void {
-  if (!isAllowedHostHeader(req.headers.host, boundPort)) {
-    sendJson(res, 403, { error: "forbidden host header" });
+  if (!isAllowedHostHeader(req.headers.host, ctx.getBoundPort())) {
+    sendJson(res, HTTP_FORBIDDEN, { error: "forbidden host header" });
     return;
   }
   const method = req.method ?? "GET";
   if (method !== "GET" && method !== "HEAD") {
     res.setHeader("Allow", "GET, HEAD");
-    sendJson(res, 405, { error: "read-only viewer allows GET and HEAD only" });
+    sendJson(res, HTTP_METHOD_NOT_ALLOWED, { error: "read-only viewer allows GET and HEAD only" });
     return;
   }
-  const url = new URL(req.url ?? "/", "http://127.0.0.1");
-  if (url.pathname === "/") {
-    setSecurityHeaders(res, "text/html; charset=utf-8");
-    res.statusCode = 200;
-    res.end(method === "HEAD" ? undefined : indexHtml);
-    return;
-  }
-  if (url.pathname === "/app.js") {
-    setSecurityHeaders(res, "application/javascript; charset=utf-8");
-    res.statusCode = 200;
-    res.end(method === "HEAD" ? undefined : APP_JS);
-    return;
-  }
-  if (url.pathname.startsWith("/api/")) {
-    handleApiRoute(url, bundle, graph, context, res);
-    return;
-  }
-  sendJson(res, 404, { error: "not found" });
+  routeViewerPath(new URL(req.url ?? "/", "http://127.0.0.1"), method, res, ctx);
 }
 
 /**
@@ -297,13 +329,20 @@ export async function startViewerServer(
   if (host !== "127.0.0.1") {
     throw new Error(`Refusing to bind viewer to non-loopback host "${host}". Only 127.0.0.1 is allowed.`);
   }
-  const port = options.port ?? 4173;
+  const port = options.port ?? DEFAULT_VIEWER_PORT;
   const { context, graph } = replayBundleGraph(bundle);
   const indexHtml = renderIndexHtml(bundle, graph, context);
   let boundPort = port;
+  const reqCtx: ViewerRequestContext = {
+    getBoundPort: () => boundPort,
+    indexHtml,
+    bundle,
+    graph,
+    context,
+  };
 
   const server = createServer((req: IncomingMessage, res: ServerResponse) => {
-    dispatchViewerRequest(req, res, boundPort, indexHtml, bundle, graph, context);
+    dispatchViewerRequest(req, res, reqCtx);
   });
 
   await new Promise<void>((resolve, reject) => {

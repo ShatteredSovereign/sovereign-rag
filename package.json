@@ -42,7 +42,9 @@
     "typescript",
     "nodejs",
     "python",
-    "zero-dependency"
+    "zero-dependency",
+    "grok build",
+    "cursor"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -56,7 +58,9 @@
     "prepublishOnly": "npm run verify",
     "bench": "npm run build && node scripts/bench.mjs",
     "demo": "npm run build && node scripts/demo.mjs",
-    "demo:gif": "npm run build && node scripts/demo.mjs | python3 scripts/render-demo-gif.py docs/demo.gif"
+    "demo:gif": "npm run build && node scripts/demo.mjs | python3 scripts/render-demo-gif.py docs/demo.gif",
+    "smoke": "node scripts/pack-smoke.mjs",
+    "benchmark": "npm run build && node scripts/benchmark.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
