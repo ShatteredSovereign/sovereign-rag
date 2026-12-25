@@ -4,7 +4,7 @@
  * @packageDocumentation
  */
 
-import { closeSync, constants as fsConstants, fstatSync, openSync, readSync } from "node:fs";
+import { closeSync, constants as fsConstants, fstatSync, lstatSync, openSync, readSync } from "node:fs";
 import { basename, extname } from "node:path";
 import { ingestMarkdown, ingestOoxml, ingestPdf } from "./extractors/index.js";
 import type { OoxmlExtractorOutput } from "./extractors/index.js";
@@ -56,6 +56,9 @@ function readAllFromFd(fd: number, size: number): Buffer {
 
 /** Read a local file with an explicit byte-size ceiling before allocation. */
 export function readBoundedFile(filePath: string): Buffer {
+  if (lstatSync(filePath).isSymbolicLink()) {
+    throw new Error(`refusing symlinked input file: ${filePath}`);
+  }
   const noFollow = typeof fsConstants.O_NOFOLLOW === "number" ? fsConstants.O_NOFOLLOW : 0;
   const fd = openSync(filePath, fsConstants.O_RDONLY | noFollow);
   try {

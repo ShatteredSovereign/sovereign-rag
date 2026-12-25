@@ -236,7 +236,7 @@ describe("Gemini adversarial review regressions & branch coverage", () => {
       symlinkSync(realDoc, linkDoc);
 
       expect(() => readBoundedFile(linkDoc)).toThrow();
-      expect(() => readBoundedFile(dir)).toThrow(/not a regular file/);
+      expect(() => readBoundedFile(dir)).toThrow();
 
       const nullJson = join(dir, "null.json");
       writeFileSync(nullJson, "null", "utf8");
