@@ -241,18 +241,20 @@ export const USAGE = [
   "",
 ].join("\n");
 
-const COMMAND_HANDLERS: Readonly<Record<string, (a: readonly string[], o: CliIo) => number | Promise<number>>> = {
-  build: runBuild,
-  lookup: runLookup,
-  search: runSearch,
-  export: runExport,
-  replay: runReplay,
-  check: runCheck,
-  serve: runServe,
-  feedback: runFeedback,
-  "check-update": (a, o) => handleUpdateCommand("check-update", a, o, CLI_VERSION),
-  update: (a, o) => handleUpdateCommand("update", a, o, CLI_VERSION),
-};
+type CliCommandHandler = (a: readonly string[], o: CliIo) => number | Promise<number>;
+
+const COMMAND_HANDLERS: ReadonlyMap<string, CliCommandHandler> = new Map<string, CliCommandHandler>([
+  ["build", runBuild],
+  ["lookup", runLookup],
+  ["search", runSearch],
+  ["export", runExport],
+  ["replay", runReplay],
+  ["check", runCheck],
+  ["serve", runServe],
+  ["feedback", runFeedback],
+  ["check-update", (a, o): Promise<number> => handleUpdateCommand("check-update", a, o, CLI_VERSION)],
+  ["update", (a, o): Promise<number> => handleUpdateCommand("update", a, o, CLI_VERSION)],
+]);
 
 function wantsJson(argv: readonly string[]): boolean {
   return argv.includes("--json");
@@ -282,7 +284,7 @@ export async function runCli(argv: readonly string[], io: CliIo = DEFAULT_IO): P
     io.stdout(CLI_VERSION + "\n");
     return EXIT_OK;
   }
-  const handler = COMMAND_HANDLERS[cmd];
+  const handler = COMMAND_HANDLERS.get(cmd);
   if (!handler) {
     io.stderr(`Unknown command: ${cmd}\n\n` + USAGE);
     return EXIT_USAGE;

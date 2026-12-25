@@ -254,17 +254,17 @@ function handleSearchRoute(url: URL, res: ServerResponse, ctx: ViewerRequestCont
   sendJson(res, HTTP_OK, result);
 }
 
-const API_ROUTES: Readonly<Record<string, ApiRouteHandler>> = {
-  "/api/summary": handleSummaryRoute,
-  "/api/nodes": handleNodesRoute,
-  "/api/unresolved": handleUnresolvedRoute,
-  "/api/review": handleReviewRoute,
-  "/api/lookup": handleLookupRoute,
-  "/api/search": handleSearchRoute,
-};
+const API_ROUTES: ReadonlyMap<string, ApiRouteHandler> = new Map([
+  ["/api/summary", handleSummaryRoute],
+  ["/api/nodes", handleNodesRoute],
+  ["/api/unresolved", handleUnresolvedRoute],
+  ["/api/review", handleReviewRoute],
+  ["/api/lookup", handleLookupRoute],
+  ["/api/search", handleSearchRoute],
+]);
 
 function handleApiRoute(url: URL, res: ServerResponse, ctx: ViewerRequestContext): void {
-  const handler = API_ROUTES[url.pathname];
+  const handler = API_ROUTES.get(url.pathname);
   if (!handler) {
     sendJson(res, HTTP_NOT_FOUND, { error: "not found" });
     return;
