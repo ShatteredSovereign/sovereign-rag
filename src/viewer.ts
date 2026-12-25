@@ -14,6 +14,8 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { replayBundleGraph } from "./bundle.js";
+import { SOVEREIGN_THEME_TOGGLE_JS } from "./viewerBrand.js";
+import { renderIndexHtml } from "./viewerPage.js";
 import type { Context, Graph } from "./graphPort.js";
 import { searchChunks } from "./retriever.js";
 import type { RagBundle } from "./types.js";
@@ -52,6 +54,7 @@ const APP_JS = [
   "    if (out) out.textContent = JSON.stringify(await r.json(), null, 2);",
   "  });",
   "}",
+  SOVEREIGN_THEME_TOGGLE_JS,
 ].join("\n");
 
 /** Options for starting the read-only local web viewer. */
@@ -74,15 +77,7 @@ export interface ViewerHandle {
   close: () => Promise<void>;
 }
 
-/** Escape HTML special characters so untrusted text cannot inject markup or scripts. */
-export function escapeHtml(input: string): string {
-  return input
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
+export { escapeHtml } from "./viewerPage.js";
 
 function setSecurityHeaders(res: ServerResponse, contentType: string): void {
   res.setHeader("Content-Type", contentType);
@@ -109,91 +104,6 @@ function isAllowedHostHeader(hostHeader: string | undefined, boundPort: number):
     normalized === "127.0.0.1" ||
     normalized === "localhost"
   );
-}
-
-function renderListSections(
-  bundle: RagBundle,
-  graph: Graph,
-  context: Context,
-): {
-  nodes: string[];
-  nodeRows: string;
-  unresolvedCount: number;
-  unresolvedRows: string;
-  flaggedCount: number;
-  flagRows: string;
-} {
-  const nodes = graph.nodeKeys(context);
-  const unresolved = graph.unresolvedEdges(context);
-  const flaggedDocs = bundle.documents.filter((d) => d.review && d.review.flags.length > 0);
-  const nodeRows = nodes
-    .map(
-      (k) =>
-        `<li><code>${escapeHtml(k)}</code> <button data-key="${escapeHtml(k)}" class="lookup-btn">Inspect</button></li>`,
-    )
-    .join("");
-  const unresolvedRows =
-    unresolved.length === 0
-      ? "<p>No unresolved links.</p>"
-      : `<ul>${unresolved
-          .map(
-            (u) =>
-              `<li><code>${escapeHtml(u.source)}</code> --[${escapeHtml(u.relation)}]--> <code>${escapeHtml(u.target)}</code> (missing: ${escapeHtml(u.missing.join(", "))})</li>`,
-          )
-          .join("")}</ul>`;
-  const flagRows =
-    flaggedDocs.length === 0
-      ? "<p>No review flags.</p>"
-      : `<ul>${flaggedDocs
-          .map((d) => {
-            const flags = (d.review?.flags ?? [])
-              .map((f) => `[${escapeHtml(f.severity)}] ${escapeHtml(f.code)}: ${escapeHtml(f.message)}`)
-              .join("; ");
-            return `<li><strong>${escapeHtml(d.docKey)}</strong> (${escapeHtml(d.review?.tier ?? "clean")}): ${flags}</li>`;
-          })
-          .join("")}</ul>`;
-  return {
-    nodes,
-    nodeRows,
-    unresolvedCount: unresolved.length,
-    unresolvedRows,
-    flaggedCount: flaggedDocs.length,
-    flagRows,
-  };
-}
-
-function renderIndexHtml(bundle: RagBundle, graph: Graph, context: Context): string {
-  const { nodes, nodeRows, unresolvedCount, unresolvedRows, flaggedCount, flagRows } =
-    renderListSections(bundle, graph, context);
-  return `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<title>sovereign-rag - Local Read-Only Viewer</title>
-<style>
-body{font-family:system-ui,sans-serif;max-width:960px;margin:2rem auto;padding:0 1rem;color:#111;background:#fafafa}
-h1,h2{margin-top:1.5rem}
-code{background:#eee;padding:0.1rem 0.3rem;border-radius:3px}
-pre{background:#111;color:#f5f5f5;padding:0.75rem;overflow:auto;border-radius:4px}
-input[type=search]{width:70%;padding:0.4rem;font-size:1rem}
-button{padding:0.4rem 0.7rem;cursor:pointer}
-</style>
-</head>
-<body>
-<h1>sovereign-rag (Read-Only Local Viewer)</h1>
-<p>Scope: <code>${escapeHtml(bundle.scope[0])}/${escapeHtml(bundle.scope[1])}</code> | Revision: <code>${escapeHtml(bundle.revision)}</code> | Graph SHA-256: <code>${escapeHtml(bundle.graphSha256)}</code></p>
-<h2>Search</h2>
-<form id="search-form"><input id="q" type="search" placeholder="Enter keywords..."><button type="submit">Search</button></form>
-<pre id="out">Select a node or run a search.</pre>
-<h2>Nodes (${String(nodes.length)})</h2>
-<ul>${nodeRows}</ul>
-<h2>Unresolved Links (${String(unresolvedCount)})</h2>
-${unresolvedRows}
-<h2>Review Flags (${String(flaggedCount)} flagged docs)</h2>
-${flagRows}
-<script src="/app.js" defer></script>
-</body>
-</html>`;
 }
 
 interface ViewerRequestContext {

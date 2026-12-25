@@ -4,6 +4,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Changed
+- The read-only local viewer (`sovereign-rag view`) now uses the public Sovereign brand: the geometric Crown emblem and wordmark, the restrained obsidian / deep-purple / muted-gold / emerald tokens in both a light ledger theme and a dark obsidian theme, system fonts, and tabular numerals for counts and digests. A Light/Dark theme toggle runs from the existing same-origin `/app.js`; until it is used the page follows the OS `prefers-color-scheme`. The viewer stays loopback-only and read-only, keeps its Content-Security-Policy (`script-src 'self'`, no inline scripts), loads no external fonts, CDNs or images, and escapes every rendered value as before.
+
 ## [0.2.0] - 2026-12-24
 
 ### Added
