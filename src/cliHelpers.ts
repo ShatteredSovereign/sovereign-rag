@@ -4,7 +4,7 @@
  * @packageDocumentation
  */
 
-import { closeSync, fstatSync, openSync, readSync } from "node:fs";
+import { closeSync, constants as fsConstants, fstatSync, openSync, readSync } from "node:fs";
 import { basename, extname } from "node:path";
 import { ingestMarkdown, ingestOoxml, ingestPdf } from "./extractors/index.js";
 import type { OoxmlExtractorOutput } from "./extractors/index.js";
@@ -56,13 +56,17 @@ function readAllFromFd(fd: number, size: number): Buffer {
 
 /** Read a local file with an explicit byte-size ceiling before allocation. */
 export function readBoundedFile(filePath: string): Buffer {
-  const fd = openSync(filePath, "r");
+  const noFollow = typeof fsConstants.O_NOFOLLOW === "number" ? fsConstants.O_NOFOLLOW : 0;
+  const fd = openSync(filePath, fsConstants.O_RDONLY | noFollow);
   try {
-    const size = fstatSync(fd).size;
-    if (size > MAX_INPUT_FILE_BYTES) {
+    const st = fstatSync(fd);
+    if (!st.isFile()) {
+      throw new Error(`file ${filePath} is not a regular file`);
+    }
+    if (st.size > MAX_INPUT_FILE_BYTES) {
       throw new Error(`file ${filePath} exceeds maximum size of ${String(MAX_INPUT_FILE_BYTES)} bytes`);
     }
-    return readAllFromFd(fd, size);
+    return readAllFromFd(fd, st.size);
   } finally {
     closeSync(fd);
   }
@@ -107,7 +111,11 @@ export function loadInputDocument(filePath: string, issuer: string, tenant: stri
   const raw = readBoundedFile(filePath);
 
   if (ext === ".json") {
-    const parsed = JSON.parse(raw.toString("utf8")) as Record<string, unknown>;
+    const rawParsed: unknown = JSON.parse(raw.toString("utf8"));
+    if (rawParsed === null || typeof rawParsed !== "object" || Array.isArray(rawParsed)) {
+      throw new Error(`JSON input file ${filePath} must contain a top-level object`);
+    }
+    const parsed = rawParsed as Record<string, unknown>;
     if (isPdfExtractionJson(parsed)) {
       return ingestPdf({
         docKey: `pdf:${slug}`,

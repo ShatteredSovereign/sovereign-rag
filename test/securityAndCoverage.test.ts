@@ -1,5 +1,5 @@
 import { request as httpRequest } from "node:http";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -7,6 +7,8 @@ import { ingestMarkdown, ingestOoxml, ingestPdf, normalizeExtractorReview } from
 import { buildBundle, verifyBundle } from "../src/bundle.js";
 import { checkForUpdate, compareSemver } from "../src/checkUpdate.js";
 import { runCli, type CliIo } from "../src/cli.js";
+import { loadInputDocument, readBoundedFile } from "../src/cliHelpers.js";
+import { searchChunks } from "../src/retriever.js";
 import { buildFeedbackUrl } from "../src/feedback.js";
 import { startViewerServer } from "../src/viewer.js";
 
@@ -214,5 +216,51 @@ describe("Gemini adversarial review regressions & branch coverage", () => {
       extraction: { pages: [{ page: 0, text: "First" }, { page: 2 }] },
     });
     expect(pdfDirectText.sections.map((s) => s.page)).toEqual([1, 2]);
+  });
+
+  it("rejects Object.prototype command names in CLI without invoking Object.prototype methods (FM-026)", async () => {
+    for (const badCmd of ["constructor", "toString", "valueOf", "__proto__"]) {
+      const { io, err } = makeIo();
+      const code = await runCli([badCmd], io);
+      expect(code).toBe(2);
+      expect(err.join("")).toContain(`Unknown command: ${badCmd}`);
+    }
+  });
+
+  it("refuses symlinks, non-regular files, and non-object JSON inputs on corpus ingestion (FM-011)", () => {
+    const dir = mkdtempSync(join(tmpdir(), "sovereign-rag-hardening-"));
+    try {
+      const realDoc = join(dir, "doc.md");
+      writeFileSync(realDoc, "# Heading\nhello world\n", "utf8");
+      const linkDoc = join(dir, "link.md");
+      symlinkSync(realDoc, linkDoc);
+
+      expect(() => readBoundedFile(linkDoc)).toThrow();
+      expect(() => readBoundedFile(dir)).toThrow(/not a regular file/);
+
+      const nullJson = join(dir, "null.json");
+      writeFileSync(nullJson, "null", "utf8");
+      expect(() => loadInputDocument(nullJson, "org", "t1")).toThrow(/top-level object/);
+
+      const arrJson = join(dir, "arr.json");
+      writeFileSync(arrJson, "[]", "utf8");
+      expect(() => loadInputDocument(arrJson, "org", "t1")).toThrow(/top-level object/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("scores prototype-property query and corpus terms safely in BM25 retrieval (FM-026)", () => {
+    const doc = ingestMarkdown({
+      docKey: "md:proto",
+      issuer: "org",
+      tenant: "t1",
+      title: "Proto",
+      content: "constructor toString __proto__ valueOf hasOwnProperty",
+    });
+    const bundle = buildBundle([doc], { issuer: "org", tenant: "t1", revision: "r1" });
+    const res = searchChunks(bundle.chunks, "constructor toString __proto__", { issuer: "org", tenant: "t1" });
+    expect(res.hits.length).toBeGreaterThan(0);
+    expect(Number.isFinite(res.hits[0]?.score)).toBe(true);
   });
 });
