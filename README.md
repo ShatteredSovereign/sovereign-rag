@@ -150,6 +150,14 @@ Measured benchmark and stress results, with the one command to reproduce them, a
 
 MIT. Copyright (c) 2026 Tyler Tolbert.
 
+## Part of Infinite Systems
+
+This package is one of the public MIT repositories from Infinite Systems.
+
+- [Infinite Systems](https://infinitesystems.org): company site
+- [Open-source packages](https://infinitesystems.org/open-source): public MIT repositories, including this one
+- [Live demos](https://infinitesystems.org/demo): interactive browser sandboxes on sample data, no signup required
+
 ## More from Tyler
 
 Other local-first tools by [Tyler Tolbert](https://github.com/ShatteredSovereign):
