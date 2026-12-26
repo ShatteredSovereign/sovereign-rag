@@ -4,6 +4,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Fixed
+- CLI `build` no longer reads raw PDF, Office, image, or other binary bytes as Markdown and indexes garbled content. Magic-byte checks (`%PDF-`, ZIP/OOXML `PK\x03\x04`, OLE2 `\xD0\xCF\x11\xE0`, PNG/JPEG/GIF/WebP) plus a NUL / UTF-8 / control-byte scan run before chunking. Binary files are skipped, never indexed, and reported in `skippedBinaryFiles` (`path`, `detectedFormat`, `suggestedTool`) on the build summary, stderr JSON, and CLI JSON output. Cross-hints point at `sovereign-pdf-extract` (or `sovereign-pdf-to-xlsx` for tables), `sovereign-ooxml-text-extract`, `sovereign-legacy-office-extract`, and `sovereign-file-intake` for mixed folders. A mixed text+binary folder still builds from the text files and exits 0. If every input is binary (0 indexable text documents), `build` exits 1 and does not write a junk or empty index. `build` also accepts a directory and walks regular files in deterministic order.
+
 ### Changed
 - The read-only local viewer (`sovereign-rag view`) now uses the public Sovereign brand: the geometric Crown emblem and wordmark, the restrained obsidian / deep-purple / muted-gold / emerald tokens in both a light ledger theme and a dark obsidian theme, system fonts, and tabular numerals for counts and digests. A Light/Dark theme toggle runs from the existing same-origin `/app.js`; until it is used the page follows the OS `prefers-color-scheme`. The viewer stays loopback-only and read-only, keeps its Content-Security-Policy (`script-src 'self'`, no inline scripts), loads no external fonts, CDNs or images, and escapes every rendered value as before.
 

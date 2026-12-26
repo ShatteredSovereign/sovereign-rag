@@ -38,7 +38,7 @@ node dist/bin.js search bundle.json "audit reserve"
 
 ## Supported formats and limits
 
-- Inputs to `build`: Markdown, plain text (.txt), and JSON written by sovereign-ooxml-text-extract or sovereign-pdf-extract.
+- Inputs to `build`: Markdown, plain text (.txt), JSON written by sovereign-ooxml-text-extract or sovereign-pdf-extract, and directories of those files. Raw binary files (PDF, Office, images, NUL-byte payloads) are skipped and listed in `skippedBinaryFiles`; they are not indexed.
 - BM25 is lexical, not semantic.
 - The graph cannot authenticate callers or verify factual truth outside the cited bytes.
 - The viewer binds to 127.0.0.1 only and is read-only.

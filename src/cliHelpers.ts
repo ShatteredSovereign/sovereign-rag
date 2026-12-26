@@ -6,6 +6,7 @@
 
 import { closeSync, constants as fsConstants, fstatSync, lstatSync, openSync, readSync } from "node:fs";
 import { basename, extname } from "node:path";
+import { detectBinaryFormat, formatBinarySkipHint } from "./binaryDetect.js";
 import { ingestMarkdown, ingestOoxml, ingestPdf } from "./extractors/index.js";
 import type { OoxmlExtractorOutput } from "./extractors/index.js";
 import type { IngestedDocument, RagBundle } from "./types.js";
@@ -106,37 +107,57 @@ function toOoxmlOutput(parsed: Record<string, unknown>): OoxmlExtractorOutput {
   return output;
 }
 
-/** Ingest a Markdown, plain-text, OOXML JSON, or PDF JSON file within bounded memory. */
-export function loadInputDocument(filePath: string, issuer: string, tenant: string): IngestedDocument {
-  const ext = extname(filePath).toLowerCase();
-  const base = basename(filePath, ext);
-  const slug = sanitizeKeySlug(base);
-  const raw = readBoundedFile(filePath);
+function rejectBinaryInput(filePath: string, raw: Uint8Array): void {
+  const detection = detectBinaryFormat(raw, filePath);
+  if (detection === null) return;
+  throw new Error(formatBinarySkipHint(filePath, detection));
+}
 
-  if (ext === ".json") {
-    const rawParsed: unknown = JSON.parse(raw.toString("utf8"));
-    if (rawParsed === null || typeof rawParsed !== "object" || Array.isArray(rawParsed)) {
-      throw new Error(`JSON input file ${filePath} must contain a top-level object`);
-    }
-    const parsed = rawParsed as Record<string, unknown>;
-    if (isPdfExtractionJson(parsed)) {
-      return ingestPdf({
-        docKey: `pdf:${slug}`,
-        issuer,
-        tenant,
-        title: basename(filePath),
-        extraction: parsed,
-      });
-    }
-    return ingestOoxml({
-      docKey: `ooxml:${slug}`,
-      issuer,
-      tenant,
-      title: basename(filePath),
-      extraction: toOoxmlOutput(parsed),
+/** Scope and path facts needed to ingest one extractor JSON file. */
+interface JsonIngestScope {
+  filePath: string;
+  issuer: string;
+  tenant: string;
+  slug: string;
+}
+
+function ingestJsonDocument(scope: JsonIngestScope, raw: Buffer): IngestedDocument {
+  const rawParsed: unknown = JSON.parse(raw.toString("utf8"));
+  if (rawParsed === null || typeof rawParsed !== "object" || Array.isArray(rawParsed)) {
+    throw new Error(`JSON input file ${scope.filePath} must contain a top-level object`);
+  }
+  const parsed = rawParsed as Record<string, unknown>;
+  if (isPdfExtractionJson(parsed)) {
+    return ingestPdf({
+      docKey: `pdf:${scope.slug}`,
+      issuer: scope.issuer,
+      tenant: scope.tenant,
+      title: basename(scope.filePath),
+      extraction: parsed,
     });
   }
+  return ingestOoxml({
+    docKey: `ooxml:${scope.slug}`,
+    issuer: scope.issuer,
+    tenant: scope.tenant,
+    title: basename(scope.filePath),
+    extraction: toOoxmlOutput(parsed),
+  });
+}
 
+/** Ingest already-read Markdown, plain-text, OOXML JSON, or PDF JSON bytes. */
+export function loadInputDocumentFromBytes(
+  filePath: string,
+  raw: Buffer,
+  issuer: string,
+  tenant: string,
+): IngestedDocument {
+  rejectBinaryInput(filePath, raw);
+  const ext = extname(filePath).toLowerCase();
+  const slug = sanitizeKeySlug(basename(filePath, ext));
+  if (ext === ".json") {
+    return ingestJsonDocument({ filePath, issuer, tenant, slug }, raw);
+  }
   return ingestMarkdown({
     docKey: `doc:${slug}`,
     issuer,
@@ -145,6 +166,11 @@ export function loadInputDocument(filePath: string, issuer: string, tenant: stri
     content: new Uint8Array(raw),
     plainText: ext === ".txt",
   });
+}
+
+/** Ingest a Markdown, plain-text, OOXML JSON, or PDF JSON file within bounded memory. */
+export function loadInputDocument(filePath: string, issuer: string, tenant: string): IngestedDocument {
+  return loadInputDocumentFromBytes(filePath, readBoundedFile(filePath), issuer, tenant);
 }
 
 /** Read and parse a serialized `RagBundle` JSON file within bounded memory. */
