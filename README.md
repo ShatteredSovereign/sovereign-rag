@@ -69,7 +69,7 @@ node dist/bin.js serve bundle.json --port 4173
 sovereign-rag <command> [options]
 sovereign-rag --help | -h | --version | -v
 
-build <file...> [--issuer X] [--tenant Y] [--revision R] [--out bundle.json]
+build <file-or-dir...> [--issuer X] [--tenant Y] [--revision R] [--out bundle.json]
 check <bundle.json>
 lookup <bundle.json> <nodeKey> [--limit N] [--offset N]
 search <bundle.json> <query> [--limit N]
@@ -145,6 +145,7 @@ Measured benchmark and stress results, with the one command to reproduce them, a
 - Keyword/BM25 retrieval is lexical, not semantic; synonyms require explicit query terms or graph links.
 - `Graph` enforces single-scope projections and citation integrity, but cannot authenticate callers, discover newer revisions, or verify factual truth outside the cited bytes.
 - The local web viewer is strictly read-only and single-host (`127.0.0.1`); do not expose it behind a public reverse proxy.
+- `build` indexes Markdown, plain text, and OOXML/PDF extractor JSON. Raw PDF, Office, image, and other binary files are skipped and listed in `skippedBinaryFiles`. Extract PDF with `sovereign-pdf-extract` (or `sovereign-pdf-to-xlsx` for tables), `.docx`/`.xlsx`/`.pptx` with `sovereign-ooxml-text-extract`, `.doc`/`.xls`/`.ppt` with `sovereign-legacy-office-extract`, and route mixed folders with `sovereign-file-intake`. If every input is binary, `build` exits 1.
 
 ## License
 

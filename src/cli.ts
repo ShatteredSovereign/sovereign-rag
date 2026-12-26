@@ -8,11 +8,12 @@
  */
 
 import { writeFileSync } from "node:fs";
-import { buildBundle, replayBundleGraph, verifyBundle } from "./bundle.js";
+import { replayBundleGraph, verifyBundle } from "./bundle.js";
 import type { RegistryFetcher } from "./checkUpdate.js";
 import { handleUpdateCommand } from "./updateCommand.js";
 import type { CommandRunner } from "./updateCommand.js";
-import { loadInputDocument, parseFlags, readBoundedFile, readBundleFile } from "./cliHelpers.js";
+import { runBuildCommand } from "./cliBuild.js";
+import { parseFlags, readBoundedFile, readBundleFile } from "./cliHelpers.js";
 import { renderUsage, showInteractiveFooter, starLine } from "./cliFooter.js";
 import { buildFeedbackUrl } from "./feedback.js";
 import { Graph, sha256Hex } from "./graphPort.js";
@@ -62,28 +63,6 @@ const DEFAULT_IO: CliIo = {
   stdout: (t: string) => process.stdout.write(t),
   stderr: (t: string) => process.stderr.write(t),
 };
-
-function runBuild(args: readonly string[], io: CliIo): number {
-  const { flags, positionals } = parseFlags(args);
-  const issuer = flags.get("issuer") ?? "local";
-  const tenant = flags.get("tenant") ?? "default";
-  const revision = flags.get("revision") ?? "r1";
-  const outPath = flags.get("out");
-  if (positionals.length === 0) {
-    io.stderr("Usage: sovereign-rag build <file...> [--issuer X] [--tenant Y] [--revision R] [--out bundle.json]\n");
-    return EXIT_USAGE;
-  }
-  const docs = positionals.map((p) => loadInputDocument(p, issuer, tenant));
-  const bundle = buildBundle(docs, { issuer, tenant, revision });
-  const json = JSON.stringify(bundle, null, 2) + "\n";
-  if (outPath) {
-    writeFileSync(outPath, json, "utf8");
-    io.stdout(`Built bundle (${String(bundle.documents.length)} docs, ${String(bundle.chunks.length)} chunks, sha256=${bundle.graphSha256}) -> ${outPath}\n`);
-  } else {
-    io.stdout(json);
-  }
-  return EXIT_OK;
-}
 
 function runLookup(args: readonly string[], io: CliIo): number {
   const { flags, positionals } = parseFlags(args);
@@ -218,8 +197,8 @@ export const USAGE = [
   "       sovereign-rag --help | -h | --version | -v",
   "",
   "Commands",
-  "  build <file...> [--issuer X] [--tenant Y] [--revision R] [--out bundle.json]",
-  "                                   build a bundle from Markdown, .txt, or OOXML/PDF extractor JSON",
+  "  build <file-or-dir...> [--issuer X] [--tenant Y] [--revision R] [--out bundle.json]",
+  "                                   build a bundle from Markdown, .txt, or OOXML/PDF extractor JSON; skip binary files",
   "  check <bundle.json>              verify a bundle; exit 1 when it does not verify",
   "  lookup <bundle.json> <nodeKey> [--limit N] [--offset N]",
   "                                   one-hop neighbours of a node, paged",
@@ -244,7 +223,7 @@ export const USAGE = [
 type CliCommandHandler = (a: readonly string[], o: CliIo) => number | Promise<number>;
 
 const COMMAND_HANDLERS: ReadonlyMap<string, CliCommandHandler> = new Map<string, CliCommandHandler>([
-  ["build", runBuild],
+  ["build", runBuildCommand],
   ["lookup", runLookup],
   ["search", runSearch],
   ["export", runExport],
