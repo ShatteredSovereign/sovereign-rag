@@ -14,7 +14,7 @@ import {
   skippedBinaryRecord,
   type SkippedBinaryFile,
 } from "./binaryDetect.js";
-import { loadInputDocumentFromBytes, parseFlags, readBoundedFile } from "./cliHelpers.js";
+import { assertCliPath, parseCommandArgs, loadInputDocumentFromBytes, readBoundedFile } from "./cliHelpers.js";
 import type { IngestedDocument, RagBundle } from "./types.js";
 
 const EXIT_OK = 0;
@@ -38,6 +38,7 @@ interface LoadedBuildInputs {
 }
 
 function refuseSymlink(filePath: string): void {
+  assertCliPath(filePath);
   if (lstatSync(filePath).isSymbolicLink()) {
     throw new Error(`refusing symlinked input file: ${filePath}`);
   }
@@ -142,6 +143,7 @@ function writeBuildOutput(
     io.stdout(json);
     return;
   }
+  assertCliPath(outPath);
   writeFileSync(outPath, json, "utf8");
   io.stdout(
     `Built bundle (${String(bundle.documents.length)} docs, ${String(bundle.chunks.length)} chunks, sha256=${bundle.graphSha256}) -> ${outPath}\n`,
@@ -165,7 +167,7 @@ function failNoDocuments(io: BuildIo): number {
 
 /** Run `sovereign-rag build` with binary skipping and directory expansion. */
 export function runBuildCommand(args: readonly string[], io: BuildIo): number {
-  const { flags, positionals } = parseFlags(args);
+  const { flags, positionals } = parseCommandArgs("build", args);
   const issuer = flags.get("issuer") ?? "local";
   const tenant = flags.get("tenant") ?? "default";
   const revision = flags.get("revision") ?? "r1";

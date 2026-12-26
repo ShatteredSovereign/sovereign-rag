@@ -19,6 +19,7 @@ src/
   binaryDetect.ts    Magic-byte and NUL/UTF-8 binary detection before indexing
   cliBuild.ts        CLI `build` directory walk, binary skip, and summary / JSON emission
   cli.ts             CLI subcommand dispatcher with bounded file reads
+  cliFlags.ts        Fail-closed CLI flag allowlists and usage errors
   bin.ts             Executable CLI entrypoint
   index.ts           Curated public library API surface
 python/

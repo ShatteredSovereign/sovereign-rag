@@ -1,6 +1,6 @@
 # sovereign-rag
 
-> Local RAG without embeddings or a vector database: local-first cited knowledge graph, deterministic chunking, Okapi BM25 keyword retrieval, and a read-only local web viewer, with byte-for-byte TypeScript and Python parity. Zero runtime dependencies. ES module package, Node.js 22.12 or newer. Not yet published to npm.
+> Local RAG without embeddings or a vector database: local-first cited knowledge graph, deterministic chunking, Okapi BM25 keyword retrieval, and a read-only local web viewer, with byte-for-byte TypeScript and Python parity. Zero runtime dependencies. ES module package, Node.js 22.12 or newer. Published on npm as `sovereign-rag`.
 
 Documents (Markdown, plain text, and JSON from sovereign-ooxml-text-extract and sovereign-pdf-extract) are ingested with citations of the form SHA-256 plus `record#Lline`. The graph keeps every node and edge inside one `(issuer, tenant)` scope and marks missing endpoints as unresolved. Retrieval is lexical BM25 with a per-term query trace.
 
@@ -55,7 +55,8 @@ The command line, the local viewer, the update check and the feedback URL builde
 ## CLI flags and exit codes
 
 - `sovereign-rag build | check | lookup | search | export | replay | serve | feedback | check-update`
-- `--help`, `-h` and `<command> --help` print full usage; `--version` and `-v` print the version
+- `--help`, `-h`, `help` and `<command> --help` print full usage; `--version` and `-v` print the version
+- Unknown flags exit 2 with a stderr error
 - Exit codes: 0 success, 1 the command ran but failed, 2 usage error
 
 ## Sibling packages

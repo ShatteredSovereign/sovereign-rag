@@ -67,7 +67,7 @@ node dist/bin.js serve bundle.json --port 4173
 
 ```
 sovereign-rag <command> [options]
-sovereign-rag --help | -h | --version | -v
+sovereign-rag --help | -h | help | --version | -v
 
 build <file-or-dir...> [--issuer X] [--tenant Y] [--revision R] [--out bundle.json]
 check <bundle.json>
@@ -81,10 +81,11 @@ check-update [--apply] [--dry-run] [--json]
 update [--dry-run] [--json]
 ```
 
-- `--help`, `-h`, and `<command> --help` or `<command> -h` print the full usage and exit 0.
+- `--help`, `-h`, `help`, and `<command> --help` or `<command> -h` print the full usage and exit 0.
 - `--version` and `-v` print the version and exit 0.
+- Unknown flags, including `-Z`, `--unknown=1`, and trailing flags after `--help` or `--version`, print an error on stderr and exit 2.
 - On an interactive terminal outside CI, `--help` ends with a `Star on GitHub` link and a `Send feedback` line, and `feedback` prints the Star link after the issue URL. Piped output, CI and `--json` never show them.
-- Exit codes: **0** success, **1** the command ran but failed (a file could not be read, `check` found a problem, `replay` rejected a snapshot, `serve` refused a host), **2** usage error (unknown command, missing arguments, no command, or a search query over 2,000 characters).
+- Exit codes: **0** success, **1** the command ran but failed (a file could not be read, `check` found a problem, `replay` rejected a snapshot, `serve` refused a host), **2** usage error (unknown command, unknown flag, missing arguments, no command, or a search query over 2,000 characters).
 
 `check-update` is manual only and is the only command that makes a network call:
 

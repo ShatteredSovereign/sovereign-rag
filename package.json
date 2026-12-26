@@ -44,7 +44,7 @@
     "python",
     "zero-dependency",
     "grok build",
-    "cursor"
+    "grok-build"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

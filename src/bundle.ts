@@ -12,6 +12,7 @@ import {
   Graph,
   NodeRecord,
   Scope,
+  canonicalJsonBytes,
   sha256Hex,
 } from "./graphPort.js";
 import type { Chunk, ChunkOptions, IngestedDocument, RagBundle } from "./types.js";
@@ -144,12 +145,26 @@ interface ChunkVerifyContext {
   errors: string[];
 }
 
+function expectedChunkId(ch: Chunk): string {
+  return sha256Hex(
+    canonicalJsonBytes({
+      docKey: ch.docKey,
+      startLine: ch.startLine,
+      endLine: ch.endLine,
+      text: ch.text,
+    }),
+  );
+}
+
 function verifySingleChunk(ch: Chunk, ctx: ChunkVerifyContext): void {
   if (ch.issuer !== ctx.scope[0] || ch.tenant !== ctx.scope[1]) {
     ctx.errors.push(`chunk ${ch.chunkId} scope mismatch`);
   }
   if (ctx.docDigests.get(ch.docKey) !== ch.citation[0]) {
     ctx.errors.push(`chunk ${ch.chunkId} digest mismatch`);
+  }
+  if (ch.chunkId !== expectedChunkId(ch)) {
+    ctx.errors.push(`chunk ${ch.chunkId} content mismatch`);
   }
   const cit = new Citation(ch.citation[0], ch.citation[1]);
   if (!ctx.context.isAllowed(cit)) {

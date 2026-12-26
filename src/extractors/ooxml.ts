@@ -87,6 +87,9 @@ export function ingestOoxml(input: OoxmlIngestInput): IngestedDocument {
   if (typeof input.extraction.text !== "string") {
     throw new Error("OOXML extraction payload must include string text");
   }
+  if (input.extraction.text.includes("\0")) {
+    throw new Error("OOXML extraction payload contains a NUL byte");
+  }
   const text = input.extraction.text.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
   const lines = text.split("\n");
   const digest = input.sourceDigest ?? sha256Hex(canonicalJsonBytes(input.extraction));

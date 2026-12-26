@@ -13,26 +13,31 @@ import type { RegistryFetcher } from "./checkUpdate.js";
 import { handleUpdateCommand } from "./updateCommand.js";
 import type { CommandRunner } from "./updateCommand.js";
 import { runBuildCommand } from "./cliBuild.js";
-import { parseFlags, readBoundedFile, readBundleFile } from "./cliHelpers.js";
-import { renderUsage, showInteractiveFooter, starLine } from "./cliFooter.js";
+import {
+  CliUsageError,
+  assertCliPath,
+  firstUnknownHelpArg,
+  intFlag,
+  isHelpToken,
+  isVersionToken,
+  parseCommandArgs,
+  readBoundedFile,
+  readBundleFile,
+} from "./cliHelpers.js";
+import { CLI_VERSION, USAGE, renderUsage, showInteractiveFooter, starLine } from "./cliFooter.js";
 import { buildFeedbackUrl } from "./feedback.js";
-import { Graph, sha256Hex } from "./graphPort.js";
+import { Graph, MAX_PAGE, MAX_ROWS, sha256Hex } from "./graphPort.js";
 import { searchChunks } from "./retriever.js";
 import { startViewerServer } from "./viewer.js";
 
-/**
- * Exit codes, aligned with the other sovereign command-line tools:
- * 0 success, 1 the command ran but failed (unreadable file, failed check, refused host),
- * 2 usage error (unknown command, missing arguments, no command).
- */
+/** Exit codes: 0 success, 1 command failed, 2 usage error. */
 export const EXIT_OK = 0;
 /** The command ran but failed. */
 export const EXIT_FAILURE = 1;
 /** The command line was wrong. */
 export const EXIT_USAGE = 2;
 
-/** Package version reported by CLI commands. */
-export const CLI_VERSION = "0.2.0";
+export { CLI_VERSION, USAGE };
 
 const MAX_QUERY_LENGTH = 2000;
 const DEFAULT_LOOKUP_LIMIT = 8;
@@ -65,7 +70,7 @@ const DEFAULT_IO: CliIo = {
 };
 
 function runLookup(args: readonly string[], io: CliIo): number {
-  const { flags, positionals } = parseFlags(args);
+  const { flags, positionals } = parseCommandArgs("lookup", args);
   const bundlePath = positionals[0];
   const key = positionals[1];
   if (!bundlePath || !key) {
@@ -74,18 +79,22 @@ function runLookup(args: readonly string[], io: CliIo): number {
   }
   const bundle = readBundleFile(bundlePath);
   const { context, graph } = replayBundleGraph(bundle);
-  const limit = flags.has("limit") ? Number(flags.get("limit")) : DEFAULT_LOOKUP_LIMIT;
-  const offset = flags.has("offset") ? Number(flags.get("offset")) : 0;
+  const limit = intFlag(flags, "limit", { fallback: DEFAULT_LOOKUP_LIMIT, min: 1, max: MAX_PAGE });
+  const offset = intFlag(flags, "offset", { fallback: 0, min: 0, max: MAX_ROWS });
   io.stdout(JSON.stringify(graph.lookup(context, key, { limit, offset }), null, 2) + "\n");
   return EXIT_OK;
 }
 
 function runSearch(args: readonly string[], io: CliIo): number {
-  const { flags, positionals } = parseFlags(args);
+  const { flags, positionals } = parseCommandArgs("search", args);
   const bundlePath = positionals[0];
   const query = positionals.slice(1).join(" ");
-  if (!bundlePath || query.length === 0) {
+  if (!bundlePath || query.trim().length === 0) {
     io.stderr("Usage: sovereign-rag search <bundle.json> <query> [--limit N]\n");
+    return EXIT_USAGE;
+  }
+  if (query.includes("\0")) {
+    io.stderr("Error: search query contains a NUL byte\n");
     return EXIT_USAGE;
   }
   if (query.length > MAX_QUERY_LENGTH) {
@@ -93,7 +102,9 @@ function runSearch(args: readonly string[], io: CliIo): number {
     return EXIT_USAGE;
   }
   const bundle = readBundleFile(bundlePath);
-  const limit = flags.has("limit") ? Number(flags.get("limit")) : DEFAULT_SEARCH_LIMIT;
+  const report = verifyBundle(bundle);
+  if (!report.ok) throw new Error(report.errors[0] ?? "bundle failed verification");
+  const limit = intFlag(flags, "limit", { fallback: DEFAULT_SEARCH_LIMIT, min: 1, max: 100 });
   const result = searchChunks(bundle.chunks, query, {
     issuer: bundle.scope[0],
     tenant: bundle.scope[1],
@@ -104,7 +115,7 @@ function runSearch(args: readonly string[], io: CliIo): number {
 }
 
 function runExport(args: readonly string[], io: CliIo): number {
-  const { flags, positionals } = parseFlags(args);
+  const { flags, positionals } = parseCommandArgs("export", args);
   const bundlePath = positionals[0];
   if (!bundlePath) {
     io.stderr("Usage: sovereign-rag export <bundle.json> [--out snapshot.json]\n");
@@ -115,6 +126,7 @@ function runExport(args: readonly string[], io: CliIo): number {
   const bytes = graph.export(context);
   const outPath = flags.get("out");
   if (outPath) {
+    assertCliPath(outPath);
     writeFileSync(outPath, bytes);
     io.stdout(`Exported canonical snapshot (sha256=${sha256Hex(bytes)}) -> ${outPath}\n`);
   } else {
@@ -124,7 +136,7 @@ function runExport(args: readonly string[], io: CliIo): number {
 }
 
 function runReplay(args: readonly string[], io: CliIo): number {
-  const { flags, positionals } = parseFlags(args);
+  const { flags, positionals } = parseCommandArgs("replay", args);
   const bundlePath = positionals[0];
   const snapshotPath = positionals[1];
   const expected = flags.get("sha256");
@@ -143,7 +155,7 @@ function runReplay(args: readonly string[], io: CliIo): number {
 }
 
 function runCheck(args: readonly string[], io: CliIo): number {
-  const { positionals } = parseFlags(args);
+  const { positionals } = parseCommandArgs("check", args);
   const bundlePath = positionals[0];
   if (!bundlePath) {
     io.stderr("Usage: sovereign-rag check <bundle.json>\n");
@@ -155,7 +167,7 @@ function runCheck(args: readonly string[], io: CliIo): number {
 }
 
 async function runServe(args: readonly string[], io: CliIo): Promise<number> {
-  const { flags, positionals } = parseFlags(args);
+  const { flags, positionals } = parseCommandArgs("serve", args);
   const bundlePath = positionals[0];
   if (!bundlePath) {
     io.stderr("Usage: sovereign-rag serve <bundle.json> [--port 4173] [--host 127.0.0.1]\n");
@@ -163,7 +175,7 @@ async function runServe(args: readonly string[], io: CliIo): Promise<number> {
   }
   const bundle = readBundleFile(bundlePath);
   const host = flags.get("host") ?? "127.0.0.1";
-  const port = flags.has("port") ? Number(flags.get("port")) : DEFAULT_SERVE_PORT;
+  const port = intFlag(flags, "port", { fallback: DEFAULT_SERVE_PORT, min: 0, max: 65535 });
   const handle = await startViewerServer(bundle, { host, port });
   io.stdout(`sovereign-rag read-only viewer listening at ${handle.url}\n`);
   if (flags.get("once") === "true") {
@@ -173,7 +185,7 @@ async function runServe(args: readonly string[], io: CliIo): Promise<number> {
 }
 
 function runFeedback(args: readonly string[], io: CliIo): number {
-  const { flags } = parseFlags(args);
+  const { flags } = parseCommandArgs("feedback", args);
   const kind = flags.get("kind") === "feature" ? "feature" : "bug";
   const title = flags.get("title");
   const summary = flags.get("summary");
@@ -186,39 +198,6 @@ function runFeedback(args: readonly string[], io: CliIo): number {
   io.stdout(starLine(showInteractiveFooter(io, flags.get("json") === "true")));
   return EXIT_OK;
 }
-
-
-
-/** Full usage text printed by `--help`, `-h` and `<command> --help`. */
-export const USAGE = [
-  "sovereign-rag " + CLI_VERSION + ": local-first cited knowledge graph, deterministic chunking and BM25 retrieval",
-  "",
-  "Usage: sovereign-rag <command> [options]",
-  "       sovereign-rag --help | -h | --version | -v",
-  "",
-  "Commands",
-  "  build <file-or-dir...> [--issuer X] [--tenant Y] [--revision R] [--out bundle.json]",
-  "                                   build a bundle from Markdown, .txt, or OOXML/PDF extractor JSON; skip binary files",
-  "  check <bundle.json>              verify a bundle; exit 1 when it does not verify",
-  "  lookup <bundle.json> <nodeKey> [--limit N] [--offset N]",
-  "                                   one-hop neighbours of a node, paged",
-  "  search <bundle.json> <query> [--limit N]",
-  "                                   BM25 keyword search within the bundle's scope",
-  "  export <bundle.json> [--out snapshot.json]",
-  "                                   canonical graph snapshot",
-  "  replay <bundle.json> <snapshot.json> --sha256 <hex>",
-  "                                   replay a snapshot against its pinned SHA-256",
-  "  serve <bundle.json> [--port 4173] [--host 127.0.0.1]",
-  "                                   read-only local web viewer (loopback only)",
-  "  feedback [--kind bug|feature] [--title T] [--summary S] [--repro R]",
-  "                                   print a prefilled, redacted GitHub issue URL",
-  "  check-update [--apply] [--dry-run] [--json]",
-  "                                   ask npm once whether a newer version is published (manual only)",
-  "  update [--dry-run] [--json]      explicitly upgrade a global install (prints command for local/npx)",
-  "",
-  "Exit codes: 0 success, 1 the command ran but failed, 2 usage error.",
-  "",
-].join("\n");
 
 type CliCommandHandler = (a: readonly string[], o: CliIo) => number | Promise<number>;
 
@@ -240,38 +219,73 @@ function wantsJson(argv: readonly string[]): boolean {
 }
 
 function isHelpRequest(cmd: string | undefined, rest: readonly string[]): boolean {
-  if (cmd === "--help" || cmd === "-h") return true;
-  return cmd !== undefined && (rest.includes("--help") || rest.includes("-h"));
+  if (isHelpToken(cmd)) return true;
+  return cmd !== undefined && rest.some((arg) => arg === "--help" || arg === "-h");
 }
 
-function isVersionRequest(cmd: string): boolean {
-  return cmd === "--version" || cmd === "-v";
+function isHelpModifier(arg: string): boolean {
+  return arg === "--help" || arg === "-h" || arg === "--json";
+}
+
+function rejectHelpExtras(cmd: string | undefined, rest: readonly string[], io: CliIo): number | undefined {
+  const extras = firstUnknownHelpArg(rest.filter((arg) => !isHelpModifier(arg)));
+  if (extras === undefined) return undefined;
+  if (!isHelpToken(cmd) && !extras.startsWith("-")) return undefined;
+  io.stderr(`Unknown option for ${cmd ?? "help"}: ${extras}\n`);
+  return EXIT_USAGE;
+}
+
+function rejectVersionExtras(rest: readonly string[], io: CliIo): number | undefined {
+  if (rest.length === 0) return undefined;
+  io.stderr(`Unknown option for --version: ${rest[0] ?? ""}\n`);
+  return EXIT_USAGE;
+}
+
+function reportCliError(err: unknown, io: CliIo): number {
+  if (err instanceof CliUsageError) {
+    io.stderr(err.message + "\n");
+    return EXIT_USAGE;
+  }
+  io.stderr(`Error: ${err instanceof Error ? err.message : String(err)}\n`);
+  return EXIT_FAILURE;
+}
+
+function printHelp(argv: readonly string[], io: CliIo): number {
+  io.stdout(renderUsage(USAGE, showInteractiveFooter(io, wantsJson(argv))));
+  return EXIT_OK;
+}
+
+function printVersion(rest: readonly string[], io: CliIo): number {
+  const rejected = rejectVersionExtras(rest, io);
+  if (rejected !== undefined) return rejected;
+  io.stdout(CLI_VERSION + "\n");
+  return EXIT_OK;
+}
+
+function unknownCommand(cmd: string, io: CliIo): number {
+  const label = cmd.startsWith("-") ? "Unknown option" : "Unknown command";
+  io.stderr(`${label}: ${cmd}\n\n` + USAGE);
+  return EXIT_USAGE;
+}
+
+async function runHandler(handler: CliCommandHandler, rest: readonly string[], io: CliIo): Promise<number> {
+  try {
+    return await handler(rest, io);
+  } catch (err) {
+    return reportCliError(err, io);
+  }
 }
 
 /** Execute a `sovereign-rag` CLI invocation and return an exit code. */
 export async function runCli(argv: readonly string[], io: CliIo = DEFAULT_IO): Promise<number> {
   const [cmd, ...rest] = argv;
-  if (isHelpRequest(cmd, rest)) {
-    io.stdout(renderUsage(USAGE, showInteractiveFooter(io, wantsJson(argv))));
-    return EXIT_OK;
-  }
+  if (isHelpRequest(cmd, rest)) return rejectHelpExtras(cmd, rest, io) ?? printHelp(argv, io);
   if (!cmd) {
     io.stderr(USAGE);
     return EXIT_USAGE;
   }
-  if (isVersionRequest(cmd)) {
-    io.stdout(CLI_VERSION + "\n");
-    return EXIT_OK;
-  }
+  if (isVersionToken(cmd)) return printVersion(rest, io);
   const handler = COMMAND_HANDLERS.get(cmd);
-  if (!handler) {
-    io.stderr(`Unknown command: ${cmd}\n\n` + USAGE);
-    return EXIT_USAGE;
-  }
-  try {
-    return await handler(rest, io);
-  } catch (err) {
-    io.stderr(`Error: ${err instanceof Error ? err.message : String(err)}\n`);
-    return EXIT_FAILURE;
-  }
+  if (!handler) return unknownCommand(cmd, io);
+  return runHandler(handler, rest, io);
 }

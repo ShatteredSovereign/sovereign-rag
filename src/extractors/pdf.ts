@@ -61,6 +61,9 @@ export interface PdfIngestInput {
 }
 
 function normalizeCrLf(text: string): string {
+  if (text.includes("\0")) {
+    throw new Error("PDF extraction payload contains a NUL byte");
+  }
   return text.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
 }
 

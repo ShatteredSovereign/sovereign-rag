@@ -94,14 +94,26 @@ function extractMarkdownSections(lines: readonly string[], defaultTitle: string)
   return sections;
 }
 
+function decodeMarkdownBytes(bytes: Uint8Array): string {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    throw new Error("markdown input is not valid UTF-8");
+  }
+}
+
+function rejectHostileText(text: string): void {
+  if (text.includes("\0")) {
+    throw new Error("markdown input contains a NUL byte");
+  }
+}
+
 /** Ingest a Markdown or plain-text document into a normalized \`IngestedDocument\`. */
 export function ingestMarkdown(input: MarkdownIngestInput): IngestedDocument {
   const rawBytes =
     typeof input.content === "string" ? new TextEncoder().encode(input.content) : input.content;
-  const rawText =
-    typeof input.content === "string"
-      ? input.content
-      : new TextDecoder("utf-8", { fatal: false }).decode(input.content);
+  const rawText = typeof input.content === "string" ? input.content : decodeMarkdownBytes(input.content);
+  rejectHostileText(rawText);
   const text = normalizeNewlines(rawText);
   const lines = text.split("\n");
   const sections = input.plainText
