@@ -7,42 +7,39 @@
 import { closeSync, constants as fsConstants, fstatSync, lstatSync, openSync, readSync } from "node:fs";
 import { basename, extname } from "node:path";
 import { detectBinaryFormat, formatBinarySkipHint } from "./binaryDetect.js";
+import {
+  CliUsageError,
+  firstUnknownHelpArg,
+  intFlag,
+  isHelpToken,
+  isVersionToken,
+  parseCommandArgs,
+} from "./cliFlags.js";
 import { ingestMarkdown, ingestOoxml, ingestPdf } from "./extractors/index.js";
 import type { OoxmlExtractorOutput } from "./extractors/index.js";
 import type { IngestedDocument, RagBundle } from "./types.js";
 
+export {
+  CliUsageError,
+  firstUnknownHelpArg,
+  intFlag,
+  isHelpToken,
+  isVersionToken,
+  parseCommandArgs,
+};
+
+/** Throw when `filePath` is empty or contains a NUL byte. */
+export function assertCliPath(filePath: string): void {
+  if (filePath.length === 0) {
+    throw new Error("refusing empty path");
+  }
+  if (filePath.includes("\0")) {
+    throw new Error("refusing path containing a NUL byte");
+  }
+}
+
 const MAX_SLUG_LENGTH = 79;
 const MAX_INPUT_FILE_BYTES = 20 * 1024 * 1024;
-
-/** Parsed CLI flags and positional arguments. */
-export interface ParsedArgs {
-  /** Key-value flag map (`--flag value` or boolean `"true"`). */
-  flags: Map<string, string>;
-  /** Positional arguments in order. */
-  positionals: string[];
-}
-
-/** Parse `--flag [value]` arguments and positional parameters. */
-export function parseFlags(args: readonly string[]): ParsedArgs {
-  const flags = new Map<string, string>();
-  const positionals: string[] = [];
-  for (let i = 0; i < args.length; i += 1) {
-    const arg = args[i] ?? "";
-    if (!arg.startsWith("--")) {
-      positionals.push(arg);
-      continue;
-    }
-    const key = arg.slice(2);
-    const next = args[i + 1];
-    if (next !== undefined && !next.startsWith("--")) {
-      flags.set(key, next);
-      i += 1;
-    } else {
-      flags.set(key, "true");
-    }
-  }
-  return { flags, positionals };
-}
 
 function readAllFromFd(fd: number, size: number): Buffer {
   const buffer = Buffer.alloc(size);
@@ -57,6 +54,7 @@ function readAllFromFd(fd: number, size: number): Buffer {
 
 /** Read a local file with an explicit byte-size ceiling before allocation. */
 export function readBoundedFile(filePath: string): Buffer {
+  assertCliPath(filePath);
   if (lstatSync(filePath).isSymbolicLink()) {
     throw new Error(`refusing symlinked input file: ${filePath}`);
   }
@@ -173,7 +171,30 @@ export function loadInputDocument(filePath: string, issuer: string, tenant: stri
   return loadInputDocumentFromBytes(filePath, readBoundedFile(filePath), issuer, tenant);
 }
 
+function isScopeTuple(value: unknown): value is readonly [string, string] {
+  return Array.isArray(value) && value.length === 2 && typeof value[0] === "string" && typeof value[1] === "string";
+}
+
+function requireBundle(ok: boolean, message: string): void {
+  if (!ok) throw new Error(message);
+}
+
+function assertBundleShape(value: unknown, path: string): RagBundle {
+  requireBundle(value !== null && typeof value === "object" && !Array.isArray(value), `bundle ${path} must contain a top-level object`);
+  const bundle = value as Record<string, unknown>;
+  requireBundle(bundle["schema"] === 1, `bundle ${path} has an unsupported schema`);
+  requireBundle(isScopeTuple(bundle["scope"]), `bundle ${path} is missing a valid scope`);
+  requireBundle(typeof bundle["revision"] === "string", `bundle ${path} is missing revision`);
+  requireBundle(typeof bundle["graphExportBase64"] === "string", `bundle ${path} is missing graphExportBase64`);
+  requireBundle(typeof bundle["graphSha256"] === "string", `bundle ${path} is missing graphSha256`);
+  requireBundle(Array.isArray(bundle["allowed"]), `bundle ${path} is missing allowed citations`);
+  requireBundle(Array.isArray(bundle["documents"]), `bundle ${path} is missing documents`);
+  requireBundle(Array.isArray(bundle["chunks"]), `bundle ${path} is missing chunks`);
+  return value as RagBundle;
+}
+
 /** Read and parse a serialized `RagBundle` JSON file within bounded memory. */
 export function readBundleFile(path: string): RagBundle {
-  return JSON.parse(readBoundedFile(path).toString("utf8")) as RagBundle;
+  const parsed: unknown = JSON.parse(readBoundedFile(path).toString("utf8"));
+  return assertBundleShape(parsed, path);
 }

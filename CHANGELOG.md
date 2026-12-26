@@ -4,11 +4,20 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Added
+- `help` is accepted as an alias for `--help`.
+
 ### Fixed
+- CLI unknown flags now fail closed on every subcommand and on top-level `--help`, `-h`, `help`, `--version`, and `-v`. `--bogus`, `-Z`, `--unknown=1`, missing flag values, and trailing flags after help or version print a stderr error and exit 2.
+- Hostile, corrupt, truncated, and oversized documents fail closed: NUL bytes and malformed UTF-8 are refused (CLI `build` still skips binary files), JSON inputs must be a top-level object, and files over 20 MiB are rejected before indexing. Markdown ingestion uses fatal UTF-8 decoding.
+- Search queries that are empty, whitespace-only, over 2,000 characters, or contain a NUL byte exit 2. Regex, FTS, and injection-shaped queries are tokenized as plain text and never executed.
+- Path handling refuses NUL bytes and symlinks, including directory walks that would escape through a symlink. The read-only viewer returns 404 for `..`, encoded traversal, and Windows backslash paths. Explicit relative (`../`) and absolute CLI paths remain allowed because the user named them.
+- Corrupt, truncated, tampered, or shape-invalid bundles and snapshots fail closed. `search` now verifies the bundle before scoring, and `verifyBundle` rejects chunk text that no longer matches `chunkId`. File handles are closed after bounded reads so temp-dir cleanup does not keep files open.
 - CLI `build` no longer reads raw PDF, Office, image, or other binary bytes as Markdown and indexes garbled content. Magic-byte checks (`%PDF-`, ZIP/OOXML `PK\x03\x04`, OLE2 `\xD0\xCF\x11\xE0`, PNG/JPEG/GIF/WebP) plus a NUL / UTF-8 / control-byte scan run before chunking. Binary files are skipped, never indexed, and reported in `skippedBinaryFiles` (`path`, `detectedFormat`, `suggestedTool`) on the build summary, stderr JSON, and CLI JSON output. Cross-hints point at `sovereign-pdf-extract` (or `sovereign-pdf-to-xlsx` for tables), `sovereign-ooxml-text-extract`, `sovereign-legacy-office-extract`, and `sovereign-file-intake` for mixed folders. A mixed text+binary folder still builds from the text files and exits 0. If every input is binary (0 indexable text documents), `build` exits 1 and does not write a junk or empty index. `build` also accepts a directory and walks regular files in deterministic order.
 
 ### Changed
-- The read-only local viewer (`sovereign-rag view`) now uses the public Sovereign brand: the geometric Crown emblem and wordmark, the restrained obsidian / deep-purple / muted-gold / emerald tokens in both a light ledger theme and a dark obsidian theme, system fonts, and tabular numerals for counts and digests. A Light/Dark theme toggle runs from the existing same-origin `/app.js`; until it is used the page follows the OS `prefers-color-scheme`. The viewer stays loopback-only and read-only, keeps its Content-Security-Policy (`script-src 'self'`, no inline scripts), loads no external fonts, CDNs or images, and escapes every rendered value as before.
+- Public package keywords use `grok-build` in place of the stale `cursor` keyword. `llms.txt` now states that the package is published on npm.
+- The read-only local viewer (`sovereign-rag serve`) now uses the public Sovereign brand: the geometric Crown emblem and wordmark, the restrained obsidian / deep-purple / muted-gold / emerald tokens in both a light ledger theme and a dark obsidian theme, system fonts, and tabular numerals for counts and digests. A Light/Dark theme toggle runs from the existing same-origin `/app.js`; until it is used the page follows the OS `prefers-color-scheme`. The viewer stays loopback-only and read-only, keeps its Content-Security-Policy (`script-src 'self'`, no inline scripts), loads no external fonts, CDNs or images, and escapes every rendered value as before.
 
 ## [0.2.0] - 2026-12-24
 

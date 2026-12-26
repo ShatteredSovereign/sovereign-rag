@@ -193,6 +193,17 @@ function sendStaticAsset(
   res.end(method === "HEAD" ? undefined : body);
 }
 
+function hasTraversalMarker(value: string): boolean {
+  return value.includes("..") || value.includes("\\") || value.includes("\0");
+}
+
+function decodeViewerTarget(raw: string): string {
+  try { return decodeURIComponent(raw); } catch { return "\0"; }
+}
+function isHostileViewerPath(raw: string): boolean {
+  return hasTraversalMarker(raw) || hasTraversalMarker(decodeViewerTarget(raw));
+}
+
 function routeViewerPath(url: URL, method: string, res: ServerResponse, ctx: ViewerRequestContext): void {
   if (url.pathname === "/") {
     sendStaticAsset(res, "text/html; charset=utf-8", ctx.indexHtml, method);
@@ -224,7 +235,12 @@ function dispatchViewerRequest(
     sendJson(res, HTTP_METHOD_NOT_ALLOWED, { error: "read-only viewer allows GET and HEAD only" });
     return;
   }
-  routeViewerPath(new URL(req.url ?? "/", "http://127.0.0.1"), method, res, ctx);
+  const raw = req.url ?? "/";
+  if (isHostileViewerPath(raw)) {
+    sendJson(res, HTTP_NOT_FOUND, { error: "not found" });
+    return;
+  }
+  routeViewerPath(new URL(raw, "http://127.0.0.1"), method, res, ctx);
 }
 
 /**
