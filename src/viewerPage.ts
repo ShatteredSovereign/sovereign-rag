@@ -85,14 +85,14 @@ export function renderIndexHtml(bundle: RagBundle, graph: Graph, context: Contex
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>sovereign-rag - Local Read-Only Viewer</title>
+<title>sovereign-rag - Read-Only Viewer</title>
 <style>
 ${SOVEREIGN_VIEWER_CSS}
 </style>
 </head>
 <body>
 <header class="sov-topbar">
-<span class="sov-wordmark">${SOVEREIGN_CROWN_SVG}<span><strong>Sovereign RAG</strong><small>sovereign-rag &middot; Read-Only Local Viewer</small></span></span>
+<span class="sov-wordmark">${SOVEREIGN_CROWN_SVG}<span><strong>Sovereign RAG</strong><small>sovereign-rag &middot; Grok Build &middot; BYOK-only</small></span></span>
 <button type="button" id="theme-toggle" class="sov-btn" aria-pressed="false">Dark theme</button>
 </header>
 <main class="sov-main">
@@ -121,7 +121,7 @@ ${s.unresolvedRows}
 ${s.flagRows}
 </section>
 </main>
-<footer class="sov-footer">Local-first. Open-source. Zero lock-in.</footer>
+<footer class="sov-footer">Grok Build. BYOK-only. Open-source.</footer>
 <script src="/app.js" defer></script>
 </body>
 </html>`;

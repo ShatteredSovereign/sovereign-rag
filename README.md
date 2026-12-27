@@ -1,6 +1,6 @@
 # sovereign-rag
 
-Local RAG without embeddings or a vector database: a local-first cited knowledge graph, deterministic chunking, Okapi BM25 keyword retrieval and a read-only local web viewer, with byte-for-byte TypeScript and Python parity.
+Cited knowledge graph, deterministic chunking, Okapi BM25 keyword retrieval and a read-only loopback web viewer for Grok Build, with byte-for-byte TypeScript and Python parity. **BYOK-only**: this package ships no model, makes no hosted-model calls, and runs no local inference.
 
 Zero runtime dependencies. Zero embeddings, vector databases, or background network calls.
 
@@ -77,7 +77,8 @@ export <bundle.json> [--out snapshot.json]
 replay <bundle.json> <snapshot.json> --sha256 <hex>
 serve <bundle.json> [--port 4173] [--host 127.0.0.1]
 feedback [--kind bug|feature] [--title T] [--summary S] [--repro R]
-check-update [--apply] [--dry-run] [--json]
+check-update [--changelog PATH] [--manifest PATH] [--from V] [--to V] [--json]
+whats-new --state PATH [--dismiss] [--peek] [--changelog PATH] [--json]
 update [--dry-run] [--json]
 ```
 
@@ -87,11 +88,17 @@ update [--dry-run] [--json]
 - On an interactive terminal outside CI, `--help` ends with a `Star on GitHub` link and a `Send feedback` line, and `feedback` prints the Star link after the issue URL. Piped output, CI and `--json` never show them.
 - Exit codes: **0** success, **1** the command ran but failed (a file could not be read, `check` found a problem, `replay` rejected a snapshot, `serve` refused a host), **2** usage error (unknown command, unknown flag, missing arguments, no command, or a search query over 2,000 characters).
 
-`check-update` is manual only and is the only command that makes a network call:
+`check-update` is strictly user-initiated. It reads local `CHANGELOG.md` (or `--changelog` / `--manifest`) and prints a multi-version delta grouped by Features, Bug fixes, and Tax-law updates. It never phones home, never auto-fetches on startup, and never writes What's New state.
 
 ```sh
 npx sovereign-rag check-update --json
+npx sovereign-rag whats-new --state ./whats-new.json
+npx sovereign-rag whats-new --state ./whats-new.json --dismiss
 ```
+
+`whats-new` stores last-seen state only at the `--state` path you choose. Symlinks, paths under `.vault`, `vault`, or secret directories, and file-as-parent paths fail closed with a non-zero exit.
+
+`update` is the explicit opt-in command that queries npm and upgrades a global install.
 
 ## Public API
 
@@ -109,7 +116,7 @@ import { ingestMarkdown, chunkDocument, buildBundle, searchChunks, replayBundleG
 | Ingestion adapters | `ingestMarkdown`, `ingestOoxml`, `ingestPdf`, `normalizeExtractorReview`, and their input and output types |
 | Bundles | `buildBundle`, `replayBundleGraph`, `verifyBundle`, and types `BuildBundleOptions`, `BundleCheckReport` |
 
-That is 50 exports in total (21 values and 29 types). The command line, the local web viewer, the update check and the feedback URL builder are internal: they are not exported and may change without notice.
+That is 50 exports in total (21 values and 29 types). The command line, the loopback web viewer, the changelog check and the feedback URL builder are internal: they are not exported and may change without notice.
 
 ### Module format
 
@@ -162,11 +169,11 @@ This package is one of the public MIT repositories from Infinite Systems.
 
 ## More from Tyler
 
-Other local-first tools by [Tyler Tolbert](https://github.com/ShatteredSovereign):
+Other Sovereign Suite tools by [Tyler Tolbert](https://github.com/ShatteredSovereign):
 
 - [sovereign-mcp-auditor](https://github.com/ShatteredSovereign/sovereign-mcp-auditor): logs MCP traffic, shows latency and errors per server, and scans local MCP server source
 - [sovereign-repo-guardrails](https://github.com/ShatteredSovereign/sovereign-repo-guardrails): small command-line checks that keep a repository honest: secret scan, dead exports, dependency audit and code-smell ratchets
 - [sovereign-llm-stream-parsers](https://github.com/ShatteredSovereign/sovereign-llm-stream-parsers): dependency-free SSE stream parsers and tool-call accumulation for OpenAI-compatible and Anthropic streaming APIs
 - [sovereign-ooxml-text-extract](https://github.com/ShatteredSovereign/sovereign-ooxml-text-extract): dependency-free text extraction from .docx, .xlsx and .pptx files, with limits against zip bombs
-- [sovereign-pdf-extract](https://github.com/ShatteredSovereign/sovereign-pdf-extract): local-first PDF and offline OCR text extraction with review flags and citations
+- [sovereign-pdf-extract](https://github.com/ShatteredSovereign/sovereign-pdf-extract): PDF and OCR text extraction with review flags and citations
 - [sovereign-accounting](https://github.com/ShatteredSovereign/sovereign-accounting): bookkeeping core where agents propose entries, code checks them, and only people sign off

@@ -109,6 +109,9 @@ describe("Star on GitHub link", () => {
     const version = makeIo(INTERACTIVE);
     expect(await runCli(["--version"], version.io)).toBe(0);
     expect(version.out.join("")).not.toContain("Star on GitHub");
+    const notes = makeIo(INTERACTIVE);
+    expect(await runCli(["check-update", "--json"], notes.io)).toBe(0);
+    expect(notes.out.join("") + notes.err.join("")).not.toContain("Star on GitHub");
   });
 
   describe("through the built dist/bin.js", () => {

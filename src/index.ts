@@ -2,9 +2,9 @@
  * Public API for `sovereign-rag`: the cited graph core, deterministic chunking, BM25 retrieval,
  * the Markdown, OOXML and PDF ingestion adapters, and bundle build, replay and verification.
  *
- * The command line (`cli.js`, `bin.js`), the local web viewer (`viewer.js`), the manual update
- * check (`checkUpdate.js`) and the feedback URL builder (`feedback.js`) are deliberately not part
- * of this surface; they are internal and may change without notice.
+ * The command line (`cli.js`, `bin.js`), the loopback web viewer (`viewer.js`), the local
+ * changelog check (`localCheckUpdate.js`) and the feedback URL builder (`feedback.js`) are
+ * deliberately not part of this surface; they are internal and may change without notice.
  *
  * @packageDocumentation
  */

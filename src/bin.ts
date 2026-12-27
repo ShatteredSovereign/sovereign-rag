@@ -18,6 +18,7 @@ const code = await runCli(argv, {
   isCi,
   ...(process.argv[1] !== undefined ? { scriptPath: process.argv[1] } : {}),
   env: process.env,
+  cwd: process.cwd(),
 });
 
 const ageHint = buildAgeHintLine({

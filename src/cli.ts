@@ -2,7 +2,7 @@
  * Command-line interface for `sovereign-rag`.
  *
  * Subcommands: `build`, `lookup`, `search`, `export`, `replay`, `check`,
- * `serve`, `feedback`, and manual-only `check-update`.
+ * `serve`, `feedback`, local `check-update`, `whats-new`, and manual `update`.
  *
  * @packageDocumentation
  */
@@ -10,8 +10,8 @@
 import { writeFileSync } from "node:fs";
 import { replayBundleGraph, verifyBundle } from "./bundle.js";
 import type { RegistryFetcher } from "./checkUpdate.js";
-import { handleUpdateCommand } from "./updateCommand.js";
-import type { CommandRunner } from "./updateCommand.js";
+import { runNotesCommand } from "./whatsNewCli.js";
+import type { CommandRunner } from "./whatsNewCli.js";
 import { runBuildCommand } from "./cliBuild.js";
 import {
   CliUsageError,
@@ -62,6 +62,8 @@ export interface CliIo {
   env?: Readonly<Record<string, string | undefined>>;
   /** Optional package-manager runner override for update commands. */
   commandRunner?: CommandRunner;
+  /** Working directory used to locate a local CHANGELOG.md. */
+  cwd?: string;
 }
 
 const DEFAULT_IO: CliIo = {
@@ -210,8 +212,9 @@ const COMMAND_HANDLERS: ReadonlyMap<string, CliCommandHandler> = new Map<string,
   ["check", runCheck],
   ["serve", runServe],
   ["feedback", runFeedback],
-  ["check-update", (a, o): Promise<number> => handleUpdateCommand("check-update", a, o, CLI_VERSION)],
-  ["update", (a, o): Promise<number> => handleUpdateCommand("update", a, o, CLI_VERSION)],
+  ["check-update", (a, o): Promise<number> => runNotesCommand("check-update", a, o, CLI_VERSION)],
+  ["whats-new", (a, o): Promise<number> => runNotesCommand("whats-new", a, o, CLI_VERSION)],
+  ["update", (a, o): Promise<number> => runNotesCommand("update", a, o, CLI_VERSION)],
 ]);
 
 function wantsJson(argv: readonly string[]): boolean {

@@ -1,5 +1,5 @@
 /**
- * CLI handlers for `check-update`, `check-update --apply`, and `update`.
+ * CLI handler for the explicit `update` command. `check-update` is local-only.
  *
  * @packageDocumentation
  */
@@ -33,7 +33,7 @@ export interface UpdateIo {
 }
 
 const PACKAGE_NAME = "sovereign-rag";
-const ALLOWED_FLAGS = new Set(["--json", "--apply", "--dry-run", "--quiet"]);
+const ALLOWED_FLAGS = new Set(["--json", "--dry-run", "--quiet"]);
 
 interface UpdateFlags {
   readonly json: boolean;
@@ -47,10 +47,7 @@ function parseUpdateFlags(command: string, args: readonly string[]): UpdateFlags
   const flags = new Set(args);
   const base = { json: flags.has("--json"), dryRun: flags.has("--dry-run") };
   if (unknown !== undefined) return { ...base, apply: false, error: `Unknown option for ${command}: ${unknown}` };
-  if (command === "check-update" && base.dryRun && !flags.has("--apply")) {
-    return { ...base, apply: false, error: "--dry-run requires --apply (or use the update command)" };
-  }
-  return { ...base, apply: command === "update" || flags.has("--apply") };
+  return { ...base, apply: command === "update" };
 }
 
 function detectMode(io: UpdateIo): { readonly mode: InstallMode; readonly scriptPath: string | undefined } {
@@ -60,14 +57,8 @@ function detectMode(io: UpdateIo): { readonly mode: InstallMode; readonly script
 
 function printPlainCheck(result: CheckUpdateResult, io: UpdateIo): number {
   if (result.error !== undefined) {
-    io.stderr(`check-update failed: ${result.error}\n`);
+    io.stderr(`update failed: ${result.error}\n`);
     return 1;
-  }
-  if (result.updateAvailable && result.latestVersion !== null) {
-    io.stdout(
-      `Update available: ${result.currentVersion} -> ${result.latestVersion}\nRun: npm install -g ${result.packageName}@latest\n`,
-    );
-    return 0;
   }
   io.stdout(`Up to date (${result.currentVersion})\n`);
   return 0;
@@ -111,8 +102,8 @@ function reportNoChange(result: CheckUpdateResult, flags: UpdateFlags, io: Updat
 }
 
 /**
- * Handle `check-update [--apply] [--dry-run] [--json]` and `update [--dry-run] [--json]`.
- * Queries npm only because the user explicitly ran one of these commands.
+ * Handle `update [--dry-run] [--json]`.
+ * Queries npm only because the user explicitly ran this command.
  */
 export async function handleUpdateCommand(
   command: "check-update" | "update",

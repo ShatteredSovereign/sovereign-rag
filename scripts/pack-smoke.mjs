@@ -62,6 +62,16 @@ try {
   cli([], 2);
   cli(["no-such-command"], 2);
   cli(["build"], 2);
+  cli(["--bogus"], 2);
+  cli(["-Z"], 2);
+  cli(["check-update", "--changelog"], 2);
+  cli(["whats-new"], 2);
+  const notes = cli(["check-update", "--json"], 0);
+  const delta = JSON.parse(notes);
+  if (delta.network !== false) fail("check-update must stay local and report network: false");
+  const statePath = join(app, "whats-new.json");
+  cli(["whats-new", "--state", statePath, "--json"], 0);
+  cli(["whats-new", "--state", statePath, "--dismiss"], 0);
 
   writeFileSync(join(app, "policy.md"), "# Policy\n\nThe audit reserve is reviewed every quarter.\n", "utf8");
   cli(["build", "policy.md", "--issuer", "acme", "--tenant", "t1", "--out", "bundle.json"], 0);

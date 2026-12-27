@@ -54,7 +54,8 @@ const COMMAND_FLAG_SPECS: ReadonlyMap<string, CommandFlagSpec> = new Map<string,
   ["replay", { valueFlags: ["sha256"], boolFlags: [] }],
   ["serve", { valueFlags: ["port", "host"], boolFlags: ["once"] }],
   ["feedback", { valueFlags: ["kind", "title", "summary", "repro"], boolFlags: ["json"] }],
-  ["check-update", { valueFlags: [], boolFlags: ["json", "apply", "dry-run", "quiet"] }],
+  ["check-update", { valueFlags: ["changelog", "manifest", "from", "to"], boolFlags: ["json", "quiet"] }],
+  ["whats-new", { valueFlags: ["state", "changelog", "from"], boolFlags: ["json", "dismiss", "peek"] }],
   ["update", { valueFlags: [], boolFlags: ["json", "dry-run", "quiet"] }],
 ]);
 
