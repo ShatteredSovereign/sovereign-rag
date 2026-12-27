@@ -15,7 +15,7 @@ export const CLI_VERSION = "0.2.0";
 
 /** Full usage text printed by `--help`, `-h`, `help` and `<command> --help`. */
 export const USAGE = [
-  "sovereign-rag " + CLI_VERSION + ": local-first cited knowledge graph, deterministic chunking and BM25 retrieval",
+  "sovereign-rag " + CLI_VERSION + ": cited knowledge graph, deterministic chunking and BM25 retrieval for Grok Build (BYOK-only)",
   "",
   "Usage: sovereign-rag <command> [options]",
   "       sovereign-rag --help | -h | help | --version | -v",
@@ -36,8 +36,10 @@ export const USAGE = [
   "                                   read-only local web viewer (loopback only)",
   "  feedback [--kind bug|feature] [--title T] [--summary S] [--repro R]",
   "                                   print a prefilled, redacted GitHub issue URL",
-  "  check-update [--apply] [--dry-run] [--json]",
-  "                                   ask npm once whether a newer version is published (manual only)",
+  "  check-update [--changelog PATH] [--manifest PATH] [--from V] [--to V] [--json]",
+  "                                   local changelog delta grouped by Features, Bug fixes, and Tax-law updates",
+  "  whats-new --state PATH [--dismiss] [--peek] [--changelog PATH] [--json]",
+  "                                   dismissible first-launch notes; refuses vault, secret, and symlink paths",
   "  update [--dry-run] [--json]      explicitly upgrade a global install (prints command for local/npx)",
   "",
   "Unknown flags, including trailing flags after --help or --version, exit 2.",

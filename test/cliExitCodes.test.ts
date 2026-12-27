@@ -31,7 +31,7 @@ describe("CLI exit codes and help", () => {
       expect(await runCli([flag], h.io)).toBe(0);
       const text = h.out.join("");
       expect(text).toBe(USAGE);
-      for (const cmd of ["build", "check", "lookup", "search", "export", "replay", "serve", "feedback", "check-update"]) {
+      for (const cmd of ["build", "check", "lookup", "search", "export", "replay", "serve", "feedback", "check-update", "whats-new", "update"]) {
         expect(text).toContain(cmd);
       }
       expect(text).toContain("Exit codes: 0 success, 1 the command ran but failed, 2 usage error.");
@@ -39,7 +39,7 @@ describe("CLI exit codes and help", () => {
     });
   }
 
-  for (const cmd of ["build", "check", "lookup", "search", "export", "replay", "serve", "feedback", "check-update"]) {
+  for (const cmd of ["build", "check", "lookup", "search", "export", "replay", "serve", "feedback", "check-update", "whats-new", "update"]) {
     it(cmd + " --help and " + cmd + " -h print the full usage and exit 0 without running the command", async () => {
       for (const flag of ["--help", "-h"]) {
         const h = makeIo();
@@ -73,6 +73,9 @@ describe("CLI exit codes and help", () => {
     const h = makeIo();
     expect(await runCli(["lookup", "bundle.json"], h.io)).toBe(2);
     expect(await runCli(["replay", "bundle.json", "snapshot.json"], h.io)).toBe(2);
+    const whatsNew = makeIo();
+    expect(await runCli(["whats-new"], whatsNew.io)).toBe(2);
+    expect(whatsNew.err.join("")).toContain("Usage: sovereign-rag whats-new --state");
   });
 
   it("a file that cannot be read exits 1, not 2", async () => {
@@ -120,6 +123,9 @@ describe("CLI exit codes and help", () => {
     expect(run([]).status).toBe(2);
     expect(run(["nope"]).status).toBe(2);
     expect(run(["build"]).status).toBe(2);
+    expect(run(["whats-new"]).status).toBe(2);
+    expect(run(["--bogus"]).status).toBe(2);
+    expect(run(["-Z"]).status).toBe(2);
     expect(run(["check", join(tmpdir(), "sovereign-rag-does-not-exist.json")]).status).toBe(1);
   });
 });

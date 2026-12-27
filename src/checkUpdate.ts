@@ -1,8 +1,8 @@
 /**
- * Manual-only `check-update` helper.
+ * Manual-only npm registry helper used by the explicit `update` command.
  *
  * Never runs in the background or during any other command. Network requests
- * occur strictly when `checkForUpdate` is explicitly invoked.
+ * occur strictly when `checkForUpdate` is explicitly invoked by `update`.
  *
  * @packageDocumentation
  */

@@ -273,17 +273,21 @@ describe("CLI check-update and update subcommands", () => {
     };
   }
 
-  it("rejects unknown flags and --dry-run without --apply", async () => {
+  it("rejects unknown flags on check-update and update", async () => {
     const r1 = makeIo({});
     expect(await runCli(["check-update", "--bogus"], r1.io)).toBe(2);
     expect(r1.err.join("")).toContain("Unknown option");
 
     const r2 = makeIo({});
     expect(await runCli(["check-update", "--dry-run"], r2.io)).toBe(2);
-    expect(r2.err.join("")).toContain("--dry-run requires --apply");
+    expect(r2.err.join("")).toContain("Unknown option");
+
+    const r3 = makeIo({});
+    expect(await runCli(["update", "--bogus"], r3.io)).toBe(2);
+    expect(r3.err.join("")).toContain("Unknown option");
   });
 
-  it("supports update --dry-run, update --json, check-update --apply on global and local installs, and failure paths", async () => {
+  it("supports update --dry-run, update --json, global and local installs, and failure paths", async () => {
     const calls: Array<{ file: string; args: readonly string[] }> = [];
     const runner: CommandRunner = (file, args) => {
       calls.push({ file, args });
@@ -304,7 +308,7 @@ describe("CLI check-update and update subcommands", () => {
       scriptPath: "/usr/local/lib/node_modules/sovereign-rag/dist/bin.js",
       commandRunner: runner,
     });
-    expect(await runCli(["check-update", "--apply", "--json"], applied.io)).toBe(0);
+    expect(await runCli(["update", "--json"], applied.io)).toBe(0);
     const parsed = JSON.parse(applied.out.join("")) as { update?: { applied: boolean; installMode: string } };
     expect(parsed.update?.applied).toBe(true);
     expect(parsed.update?.installMode).toBe("global-npm");
@@ -337,18 +341,20 @@ describe("CLI check-update and update subcommands", () => {
     expect(await runCli(["update"], failed.io)).toBe(1);
     expect(failed.err.join("")).toContain("permission denied");
 
-    const plainAvail = makeIo({ fetchImpl: mockRegistryFetch("9.9.9") });
-    expect(await runCli(["check-update"], plainAvail.io)).toBe(0);
-    expect(plainAvail.out.join("")).toContain("Update available: 0.2.0 -> 9.9.9");
-
-    const plainUp = makeIo({ fetchImpl: mockRegistryFetch("0.2.0") });
-    expect(await runCli(["check-update"], plainUp.io)).toBe(0);
-    expect(plainUp.out.join("")).toContain("Up to date (0.2.0)");
-
     const netErr = makeIo({
       fetchImpl: () => Promise.reject(new Error("offline")),
     });
-    expect(await runCli(["check-update"], netErr.io)).toBe(1);
+    expect(await runCli(["update"], netErr.io)).toBe(1);
     expect(netErr.err.join("")).toContain("offline");
+
+    const netJson = makeIo({
+      fetchImpl: () => Promise.reject(new Error("offline")),
+    });
+    expect(await runCli(["update", "--json"], netJson.io)).toBe(1);
+    expect(netJson.out.join("")).toContain("offline");
+
+    const upPlain = makeIo({ fetchImpl: mockRegistryFetch("0.2.0") });
+    expect(await runCli(["update"], upPlain.io)).toBe(0);
+    expect(upPlain.out.join("")).toContain("Up to date (0.2.0)");
   });
 });

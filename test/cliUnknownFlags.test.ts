@@ -31,6 +31,7 @@ const COMMANDS = [
   "serve",
   "feedback",
   "check-update",
+  "whats-new",
   "update",
 ] as const;
 
@@ -115,6 +116,8 @@ describe("unknown CLI flags fail closed", () => {
   it("rejects a value flag with a missing value", async () => {
     const err = await expectUsage(["build", "note.md", "--issuer"]);
     expect(err).toContain("Missing value for --issuer");
+    expect(await expectUsage(["check-update", "--changelog"])).toContain("Missing value for --changelog");
+    expect(await expectUsage(["whats-new", "--state"])).toContain("Missing value for --state");
     expect(() => parseCommandArgs("build", ["--out="])).toThrow(/Missing value/);
     expect(() => parseCommandArgs("build", ["note.md", "--", "--out", "x"])).not.toThrow();
     expect(() => parseCommandArgs("nope", [])).toThrow(/Unknown command/);
@@ -146,6 +149,9 @@ describe("unknown CLI flags fail closed", () => {
       ["--bogus"],
       ["-Z"],
       ["--unknown=1"],
+      ["no-such-command"],
+      ["check-update", "--changelog"],
+      ["whats-new", "--state"],
     ];
     for (const cmd of COMMANDS) {
       cases.push([cmd, "--bogus"], [cmd, "-Z"], [cmd, "--unknown=1"], [cmd, "--help", "--bogus"]);

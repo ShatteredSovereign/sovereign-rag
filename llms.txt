@@ -1,12 +1,12 @@
 # sovereign-rag
 
-> Local RAG without embeddings or a vector database: local-first cited knowledge graph, deterministic chunking, Okapi BM25 keyword retrieval, and a read-only local web viewer, with byte-for-byte TypeScript and Python parity. Zero runtime dependencies. ES module package, Node.js 22.12 or newer. Published on npm as `sovereign-rag`.
+> Cited knowledge graph, deterministic chunking, Okapi BM25 keyword retrieval, and a read-only loopback web viewer for Grok Build, with byte-for-byte TypeScript and Python parity. BYOK-only: ships no model and runs no local inference. Zero runtime dependencies. ES module package, Node.js 22.12 or newer. Published on npm as `sovereign-rag`.
 
 Documents (Markdown, plain text, and JSON from sovereign-ooxml-text-extract and sovereign-pdf-extract) are ingested with citations of the form SHA-256 plus `record#Lline`. The graph keeps every node and edge inside one `(issuer, tenant)` scope and marks missing endpoints as unresolved. Retrieval is lexical BM25 with a per-term query trace.
 
 ## When to use
 
-- You want local retrieval-augmented generation (RAG) over documents without embeddings, a vector database or network calls, using keyword (BM25) search.
+- You want cited retrieval over documents for Grok Build without embeddings, a vector database or network calls, using keyword (BM25) search.
 - You need every retrieved chunk and graph node to carry a citation back to the exact source bytes (SHA-256 plus record and line).
 - You need deterministic output: the same input gives the same chunk IDs, canonical JSON exports and SHA-256 digests, in TypeScript and in the Python reference port.
 
@@ -50,11 +50,11 @@ node dist/bin.js search bundle.json "audit reserve"
 - Ingestion: `ingestMarkdown`, `ingestOoxml`, `ingestPdf`, `normalizeExtractorReview`
 - Bundles: `buildBundle`, `replayBundleGraph`, `verifyBundle`
 
-The command line, the local viewer, the update check and the feedback URL builder are internal and not exported.
+The command line, the loopback viewer, the changelog check and the feedback URL builder are internal and not exported.
 
 ## CLI flags and exit codes
 
-- `sovereign-rag build | check | lookup | search | export | replay | serve | feedback | check-update`
+- `sovereign-rag build | check | lookup | search | export | replay | serve | feedback | check-update | whats-new | update`
 - `--help`, `-h`, `help` and `<command> --help` print full usage; `--version` and `-v` print the version
 - Unknown flags exit 2 with a stderr error
 - Exit codes: 0 success, 1 the command ran but failed, 2 usage error
@@ -65,5 +65,5 @@ The command line, the local viewer, the update check and the feedback URL builde
 - [sovereign-llm-stream-parsers](https://github.com/ShatteredSovereign/sovereign-llm-stream-parsers): SSE stream parsers for OpenAI-compatible and Anthropic APIs, with tool-call accumulation and a partial-JSON reader.
 - [sovereign-ooxml-text-extract](https://github.com/ShatteredSovereign/sovereign-ooxml-text-extract): plain text from .docx, .xlsx and .pptx files, with no runtime dependencies and limits on hostile archives.
 - [sovereign-repo-guardrails](https://github.com/ShatteredSovereign/sovereign-repo-guardrails): secret scan, unused exports, dependency audit and code-smell ratchets for a repository.
-- [sovereign-pdf-extract](https://github.com/ShatteredSovereign/sovereign-pdf-extract): local-first PDF text extraction with optional offline OCR and deterministic review flags.
-- [sovereign-accounting](https://github.com/ShatteredSovereign/sovereign-accounting): local-first double-entry bookkeeping CLI where agents propose, code checks, and only people sign.
+- [sovereign-pdf-extract](https://github.com/ShatteredSovereign/sovereign-pdf-extract): PDF text extraction with optional OCR and deterministic review flags.
+- [sovereign-accounting](https://github.com/ShatteredSovereign/sovereign-accounting): double-entry bookkeeping CLI where agents propose, code checks, and only people sign.
