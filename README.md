@@ -157,14 +157,16 @@ Measured benchmark and stress results, with the one command to reproduce them, a
 
 ## License
 
-MIT. Copyright (c) 2026 Tyler Tolbert.
+**Source-Available (Infinite Systems Commercial License)** — public and auditable for inspection and math verification; production/commercial use requires a Sovereign Suite license from https://infinitesystems.org.
+
+Copyright (c) 2026 Infinite Systems, LLC. See [LICENSE](LICENSE).
 
 ## Part of Infinite Systems
 
-This package is one of the public MIT repositories from Infinite Systems.
+This package is one of the public, source-available repositories from Infinite Systems.
 
 - [Infinite Systems](https://infinitesystems.org): company site
-- [Open-source packages](https://infinitesystems.org/open-source): public MIT repositories, including this one
+- [Open-source packages](https://infinitesystems.org/open-source): public repositories, including this one
 - [Live demos](https://infinitesystems.org/demo): interactive browser sandboxes on sample data, no signup required
 
 ## More from Tyler
