@@ -6,7 +6,7 @@ Zero runtime dependencies. Zero embeddings, vector databases, or background netw
 
 ![sovereign-rag terminal demo](docs/demo.gif)
 
-**Status: 0.2.0, published on npm as [`sovereign-rag`](https://www.npmjs.com/package/sovereign-rag).**
+**Status: 0.2.0. Earlier versions were published on npm under MIT; current and future versions are source-available and are not published to npm.**
 
 ## What It Does
 
@@ -19,15 +19,13 @@ Zero runtime dependencies. Zero embeddings, vector databases, or background netw
   - PDF JSON from `sovereign-pdf-extract` (`\f` page boundaries, page numbers + `review.tier` / `review.flags`); `truncated`, `pageLimitReached` or non-empty `skippedPages` mark the document and its chunks `review_required`
 - **Read-Only Local Web Viewer (`src/viewer.ts`)**: Binds strictly to `127.0.0.1`, validates incoming `Host` headers against DNS rebinding, enforces `GET`/`HEAD` only (HTTP 405 on mutations), serves zero external assets, and applies `Content-Security-Policy: default-src 'none'; script-src 'self'` with strict HTML escaping.
 
+> **Source-Available for public code audit, math verification, and non-commercial evaluation.** This repository is part of Sovereign Suite, which is commercial software, not a free MIT npm package. For production or commercial use, get the official Sovereign Suite desktop installer and a license at https://infinitesystems.org.
+
 ## Install
 
 sovereign-rag is an **ES module package** and needs **Node.js 22.12 or newer**.
 
-```sh
-npm install sovereign-rag
-```
-
-To build it from a checkout of the source instead:
+Build it from a checkout of the source:
 
 ```sh
 cd sovereign-rag   # a checkout of this repository
