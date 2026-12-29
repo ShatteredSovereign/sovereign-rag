@@ -135,7 +135,7 @@ const fmt = (n, d = 1) => Number(n).toFixed(d);
 const errText = (s) => s.trim().replace(/^Error: /, "");
 
 try {
-  const sizes = [100, 1000, 5000];
+  const sizes = [100, 1000, 4000];
   const scale = [];
   let bigBundlePath = null;
   let bigBundle = null;
