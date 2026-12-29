@@ -31,10 +31,7 @@ interface ListSections {
   flagRows: string;
 }
 
-function renderListSections(bundle: RagBundle, graph: Graph, context: Context): ListSections {
-  const nodes = graph.nodeKeys(context);
-  const unresolved = graph.unresolvedEdges(context);
-  const flaggedDocs = bundle.documents.filter((d) => d.review && d.review.flags.length > 0);
+function documentTitles(bundle: RagBundle): { documentTitle: (key: string) => string; title: (key: string) => string } {
   const titles = new Map(bundle.documents.map((d) => [d.docKey, d.title]));
   const documentTitle = (key: string): string => {
     const known = titles.get(key);
@@ -43,6 +40,14 @@ function renderListSections(bundle: RagBundle, graph: Graph, context: Context): 
     return name ? name.charAt(0).toUpperCase() + name.slice(1) : "Untitled document";
   };
   const title = (key: string): string => escapeHtml(documentTitle(key));
+  return { documentTitle, title };
+}
+
+function renderListSections(bundle: RagBundle, graph: Graph, context: Context): ListSections {
+  const nodes = graph.nodeKeys(context);
+  const unresolved = graph.unresolvedEdges(context);
+  const flaggedDocs = bundle.documents.filter((d) => d.review && d.review.flags.length > 0);
+  const { documentTitle, title } = documentTitles(bundle);
   const nodeRows = nodes
     .map(
       (k) =>

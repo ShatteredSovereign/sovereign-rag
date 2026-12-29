@@ -1,4 +1,3 @@
-import { CPA_PRESENTATION_CSS } from "./cpa-presentation.js";
 /**
  * Public Sovereign brand presentation for the read-only local viewer.
  *
@@ -9,7 +8,7 @@ import { CPA_PRESENTATION_CSS } from "./cpa-presentation.js";
  *
  * @packageDocumentation
  */
-
+import { CPA_PRESENTATION_CSS } from "./cpa-presentation.js";
 /** Exact geometric Sovereign Crown inline SVG emblem (32x32 viewBox, antique gold on obsidian). */
 export const SOVEREIGN_CROWN_SVG = [
   '<svg class="sov-emblem" width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">',

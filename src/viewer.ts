@@ -1,4 +1,3 @@
-import { CPA_PRESENTATION_JS } from "./cpa-presentation.js";
 /**
  * Read-only local web viewer for `sovereign-rag` bundles.
  *
@@ -11,7 +10,7 @@ import { CPA_PRESENTATION_JS } from "./cpa-presentation.js";
  *
  * @packageDocumentation
  */
-
+import { CPA_PRESENTATION_JS } from "./cpa-presentation.js";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { replayBundleGraph } from "./bundle.js";
@@ -128,21 +127,26 @@ function handleReviewRoute(_url: URL, res: ServerResponse, ctx: ViewerRequestCon
   sendJson(res, HTTP_OK, { documents: flagged });
 }
 
-function handleLookupRoute(url: URL, res: ServerResponse, ctx: ViewerRequestContext): void {
+const DOCUMENT_PREVIEW_LIMIT = 12000;
+
+function documentPreview(ctx: ViewerRequestContext, key: string): { title: string; text: string; truncated: boolean } | undefined {
+  const doc = ctx.bundle.documents.find((d) => d.docKey === key);
+  if (!doc) return undefined;
+  const text = ctx.bundle.chunks.filter((chunk) => chunk.docKey === key).map((chunk) => chunk.text).join("\n\n");
+  return { title: doc.title, text: text.slice(0, DOCUMENT_PREVIEW_LIMIT), truncated: text.length > DOCUMENT_PREVIEW_LIMIT };
+}
+
+function lookupResult(url: URL, ctx: ViewerRequestContext): unknown {
   const key = url.searchParams.get("key") ?? "";
+  const result = ctx.graph.lookup(ctx.context, key);
+  if (url.searchParams.get("view") !== "document" || result.status !== "found") return result;
+  const document = documentPreview(ctx, key);
+  return document ? { ...result, document } : result;
+}
+
+function handleLookupRoute(url: URL, res: ServerResponse, ctx: ViewerRequestContext): void {
   try {
-    const result = ctx.graph.lookup(ctx.context, key);
-    if (url.searchParams.get("view") === "document") {
-      const doc = ctx.bundle.documents.find((d) => d.docKey === key);
-      const limit = 12000;
-      const text = ctx.bundle.chunks.filter((chunk) => chunk.docKey === key).map((chunk) => chunk.text).join("\n\n");
-      sendJson(res, HTTP_OK, {
-        ...result,
-        ...(doc && result.status === "found" ? { document: { title: doc.title, text: text.slice(0, limit), truncated: text.length > limit } } : {}),
-      });
-      return;
-    }
-    sendJson(res, HTTP_OK, result);
+    sendJson(res, HTTP_OK, lookupResult(url, ctx));
   } catch (err) {
     sendJson(res, HTTP_BAD_REQUEST, { error: err instanceof Error ? err.message : "invalid key" });
   }
