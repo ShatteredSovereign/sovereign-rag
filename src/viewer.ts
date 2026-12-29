@@ -16,6 +16,7 @@ import type { AddressInfo } from "node:net";
 import { replayBundleGraph } from "./bundle.js";
 import { SOVEREIGN_THEME_TOGGLE_JS } from "./viewerBrand.js";
 import { renderIndexHtml } from "./viewerPage.js";
+import { viewerDisplayBundle, WELCOME_TEXT } from "./viewerWelcome.js";
 import type { Context, Graph } from "./graphPort.js";
 import { searchChunks } from "./retriever.js";
 import type { RagBundle } from "./types.js";
@@ -133,7 +134,8 @@ function documentPreview(ctx: ViewerRequestContext, key: string): { title: strin
   const doc = ctx.bundle.documents.find((d) => d.docKey === key);
   if (!doc) return undefined;
   const text = ctx.bundle.chunks.filter((chunk) => chunk.docKey === key).map((chunk) => chunk.text).join("\n\n");
-  return { title: doc.title, text: text.slice(0, DOCUMENT_PREVIEW_LIMIT), truncated: text.length > DOCUMENT_PREVIEW_LIMIT };
+  const visible = doc.docKey === "doc:starter" && text === WELCOME_TEXT ? text.split("\n\n").slice(1).join("\n\n") : text;
+  return { title: doc.title, text: visible.slice(0, DOCUMENT_PREVIEW_LIMIT), truncated: visible.length > DOCUMENT_PREVIEW_LIMIT };
 }
 
 function lookupResult(url: URL, ctx: ViewerRequestContext): unknown {
@@ -260,12 +262,13 @@ export async function startViewerServer(
   }
   const port = options.port ?? DEFAULT_VIEWER_PORT;
   const { context, graph } = replayBundleGraph(bundle);
-  const indexHtml = renderIndexHtml(bundle, graph, context);
+  const displayed = viewerDisplayBundle(bundle);
+  const indexHtml = renderIndexHtml(displayed, graph, context);
   let boundPort = port;
   const reqCtx: ViewerRequestContext = {
     getBoundPort: () => boundPort,
     indexHtml,
-    bundle,
+    bundle: displayed,
     graph,
     context,
   };
