@@ -10,7 +10,7 @@
  *
  * @packageDocumentation
  */
-
+import { CPA_PRESENTATION_JS } from "./cpa-presentation.js";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { replayBundleGraph } from "./bundle.js";
@@ -40,20 +40,7 @@ const CSP_HEADER = [
 ].join("; ");
 
 const APP_JS = [
-  'const out = document.getElementById("out");',
-  'const form = document.getElementById("search-form");',
-  'if (form) form.addEventListener("submit", async (e) => {',
-  "  e.preventDefault();",
-  '  const q = document.getElementById("q")?.value ?? "";',
-  '  const r = await fetch("/api/search?q=" + encodeURIComponent(q));',
-  "  if (out) out.textContent = JSON.stringify(await r.json(), null, 2);",
-  "});",
-  'for (const b of document.querySelectorAll(".lookup-btn")) {',
-  '  b.addEventListener("click", async () => {',
-  '    const r = await fetch("/api/lookup?key=" + encodeURIComponent(b.dataset.key || ""));',
-  "    if (out) out.textContent = JSON.stringify(await r.json(), null, 2);",
-  "  });",
-  "}",
+"(() => {\n  const out = document.getElementById(\"out\");\n  const form = document.getElementById(\"search-form\");\n  let requestNumber = 0;\n  const titles = new Map(Array.from(document.querySelectorAll(\".lookup-btn\")).map(b => [b.dataset.key, b.dataset.title]));\n  function name(key) {\n    if (titles.has(key)) return titles.get(key);\n    const text = String(key || \"\").replace(/^[a-z][a-z0-9_-]*:/, \"\").replace(/[_-]+/g, \" \");\n    return text ? text.charAt(0).toUpperCase() + text.slice(1) : \"Untitled document\";\n  }\n  function add(parent, tag, text) {\n    const el = document.createElement(tag);\n    el.textContent = String(text == null ? \"\" : text);\n    parent.appendChild(el);\n    return el;\n  }\n  function plain(text) { return String(text || \"\").replace(/^\\s*#{1,6}\\s+/gm, \"\"); }\n  async function show(path, render) {\n    if (!out) return;\n    const current = ++requestNumber;\n    out.textContent = \"Loading…\";\n    try {\n      const response = await fetch(path);\n      if (!response.ok) throw new Error(\"Request failed\");\n      const data = await response.json();\n      if (current !== requestNumber) return;\n      out.replaceChildren();\n      render(data);\n    } catch (_) {\n      if (current === requestNumber) out.textContent = \"The documents could not be loaded. Try your search again or choose another document.\";\n    }\n  }\n  if (form) form.addEventListener(\"submit\", (e) => {\n    e.preventDefault();\n    const q = document.getElementById(\"q\")?.value ?? \"\";\n    show(\"/api/search?q=\" + encodeURIComponent(q), data => {\n      const hits = Array.isArray(data.hits) ? data.hits : [];\n      if (!hits.length) { add(out, \"p\", \"No matching documents found. Try different keywords.\"); return; }\n      for (const hit of hits) {\n        const article = add(out, \"article\", \"\");\n        add(article, \"h3\", name(hit.docKey));\n        if (hit.section && hit.section !== name(hit.docKey)) add(article, \"p\", hit.section);\n        add(article, \"p\", plain(hit.text)).className = \"sov-excerpt\";\n      }\n    });\n  });\n  for (const b of document.querySelectorAll(\".lookup-btn\")) {\n    b.addEventListener(\"click\", () => {\n      show(\"/api/lookup?key=\" + encodeURIComponent(b.dataset.key || \"\") + \"&view=document\", data => {\n        add(out, \"h3\", name(data.key));\n        if (data.status !== \"found\") { add(out, \"p\", \"This document is no longer available.\"); return; }\n        if (data.document) {\n          add(out, \"p\", plain(data.document.text)).className = \"sov-excerpt\";\n          if (data.document.truncated) add(out, \"p\", \"Only the beginning of this document is shown. Use Search to find other passages.\");\n        }\n        const items = Array.isArray(data.items) ? data.items : [];\n        if (items.length) {\n          add(out, \"h3\", \"Related documents\");\n          const list = add(out, \"ul\", \"\");\n          for (const item of items) add(list, \"li\", name(item.source === data.key ? item.target : item.source));\n        } else if (!data.document) add(out, \"p\", \"No related documents were found.\");\n      });\n    });\n  }\n})();",
   SOVEREIGN_THEME_TOGGLE_JS,
 ].join("\n");
 
@@ -140,10 +127,26 @@ function handleReviewRoute(_url: URL, res: ServerResponse, ctx: ViewerRequestCon
   sendJson(res, HTTP_OK, { documents: flagged });
 }
 
-function handleLookupRoute(url: URL, res: ServerResponse, ctx: ViewerRequestContext): void {
+const DOCUMENT_PREVIEW_LIMIT = 12000;
+
+function documentPreview(ctx: ViewerRequestContext, key: string): { title: string; text: string; truncated: boolean } | undefined {
+  const doc = ctx.bundle.documents.find((d) => d.docKey === key);
+  if (!doc) return undefined;
+  const text = ctx.bundle.chunks.filter((chunk) => chunk.docKey === key).map((chunk) => chunk.text).join("\n\n");
+  return { title: doc.title, text: text.slice(0, DOCUMENT_PREVIEW_LIMIT), truncated: text.length > DOCUMENT_PREVIEW_LIMIT };
+}
+
+function lookupResult(url: URL, ctx: ViewerRequestContext): unknown {
   const key = url.searchParams.get("key") ?? "";
+  const result = ctx.graph.lookup(ctx.context, key);
+  if (url.searchParams.get("view") !== "document" || result.status !== "found") return result;
+  const document = documentPreview(ctx, key);
+  return document ? { ...result, document } : result;
+}
+
+function handleLookupRoute(url: URL, res: ServerResponse, ctx: ViewerRequestContext): void {
   try {
-    sendJson(res, HTTP_OK, ctx.graph.lookup(ctx.context, key));
+    sendJson(res, HTTP_OK, lookupResult(url, ctx));
   } catch (err) {
     sendJson(res, HTTP_BAD_REQUEST, { error: err instanceof Error ? err.message : "invalid key" });
   }
@@ -210,7 +213,7 @@ function routeViewerPath(url: URL, method: string, res: ServerResponse, ctx: Vie
     return;
   }
   if (url.pathname === "/app.js") {
-    sendStaticAsset(res, "application/javascript; charset=utf-8", APP_JS, method);
+    sendStaticAsset(res, "application/javascript; charset=utf-8", APP_JS + "\n;\n" + CPA_PRESENTATION_JS, method);
     return;
   }
   if (url.pathname.startsWith("/api/")) {
