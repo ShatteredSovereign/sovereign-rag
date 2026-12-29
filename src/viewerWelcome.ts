@@ -14,14 +14,20 @@ export function displayDocumentTitle(title: string): string {
   return cleaned || "Untitled document";
 }
 
+function isWelcomeDocument(bundle: RagBundle, doc: RagBundle["documents"][number]): boolean {
+  if (doc.docKey !== "doc:starter" || doc.title !== "starter.md") return false;
+  const text = bundle.chunks.filter((c) => c.docKey === doc.docKey).map((c) => c.text).join("\n\n").trim();
+  return text === WELCOME_TEXT || OLD_WELCOME.some((pattern) => pattern.test(text));
+}
+
+/** Remove the duplicate heading from the built-in welcome document preview. */
+export function welcomePreview(key: string, text: string): string {
+  return key === "doc:starter" && text === WELCOME_TEXT ? text.split("\n\n").slice(1).join("\n\n") : text;
+}
+
 /** Return a viewer-only copy with a friendly welcome document and readable document names. */
 export function viewerDisplayBundle(bundle: RagBundle): RagBundle {
-  const welcome = new Set<string>();
-  for (const doc of bundle.documents) {
-    if (doc.docKey !== "doc:starter" || doc.title !== "starter.md") continue;
-    const text = bundle.chunks.filter((c) => c.docKey === doc.docKey).map((c) => c.text).join("\n\n").trim();
-    if (text === WELCOME_TEXT || OLD_WELCOME.some((pattern) => pattern.test(text))) welcome.add(doc.docKey);
-  }
+  const welcome = new Set(bundle.documents.filter((doc) => isWelcomeDocument(bundle, doc)).map((doc) => doc.docKey));
   return {
     ...bundle,
     documents: bundle.documents.map((doc) => ({

@@ -1,4 +1,3 @@
-import { displayDocumentTitle } from "./viewerWelcome.js";
 /**
  * HTML rendering for the read-only local viewer, styled with the public
  * Sovereign brand (Crown emblem, obsidian/deep-purple/gold/green tokens).
@@ -8,6 +7,7 @@ import { displayDocumentTitle } from "./viewerWelcome.js";
  *
  * @packageDocumentation
  */
+import { displayDocumentTitle } from "./viewerWelcome.js";
 
 import type { RagBundle } from "./types.js";
 import type { Context, Graph } from "./graphPort.js";

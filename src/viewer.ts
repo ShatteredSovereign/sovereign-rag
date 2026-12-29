@@ -16,7 +16,7 @@ import type { AddressInfo } from "node:net";
 import { replayBundleGraph } from "./bundle.js";
 import { SOVEREIGN_THEME_TOGGLE_JS } from "./viewerBrand.js";
 import { renderIndexHtml } from "./viewerPage.js";
-import { viewerDisplayBundle, WELCOME_TEXT } from "./viewerWelcome.js";
+import { viewerDisplayBundle, welcomePreview } from "./viewerWelcome.js";
 import type { Context, Graph } from "./graphPort.js";
 import { searchChunks } from "./retriever.js";
 import type { RagBundle } from "./types.js";
@@ -134,7 +134,7 @@ function documentPreview(ctx: ViewerRequestContext, key: string): { title: strin
   const doc = ctx.bundle.documents.find((d) => d.docKey === key);
   if (!doc) return undefined;
   const text = ctx.bundle.chunks.filter((chunk) => chunk.docKey === key).map((chunk) => chunk.text).join("\n\n");
-  const visible = doc.docKey === "doc:starter" && text === WELCOME_TEXT ? text.split("\n\n").slice(1).join("\n\n") : text;
+  const visible = welcomePreview(doc.docKey, text);
   return { title: doc.title, text: visible.slice(0, DOCUMENT_PREVIEW_LIMIT), truncated: visible.length > DOCUMENT_PREVIEW_LIMIT };
 }
 
@@ -248,6 +248,11 @@ function dispatchViewerRequest(
   routeViewerPath(new URL(raw, "http://127.0.0.1"), method, res, ctx);
 }
 
+function viewerState(bundle: RagBundle, displayed: RagBundle): { context: Context; graph: Graph; indexHtml: string } {
+  const { context, graph } = replayBundleGraph(bundle);
+  return { context, graph, indexHtml: renderIndexHtml(displayed, graph, context) };
+}
+
 /**
  * Create and start the read-only local web viewer server on `127.0.0.1`.
  * Throws immediately if `host` is not `127.0.0.1`.
@@ -261,9 +266,8 @@ export async function startViewerServer(
     throw new Error(`Refusing to bind viewer to non-loopback host "${host}". Only 127.0.0.1 is allowed.`);
   }
   const port = options.port ?? DEFAULT_VIEWER_PORT;
-  const { context, graph } = replayBundleGraph(bundle);
   const displayed = viewerDisplayBundle(bundle);
-  const indexHtml = renderIndexHtml(displayed, graph, context);
+  const { context, graph, indexHtml } = viewerState(bundle, displayed);
   let boundPort = port;
   const reqCtx: ViewerRequestContext = {
     getBoundPort: () => boundPort,
