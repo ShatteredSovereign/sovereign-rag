@@ -57,7 +57,7 @@ describe('viewer Sovereign brand alignment', () => {
         expect(SOVEREIGN_CROWN_SVG).toContain(part);
         expect(v.html).toContain(part);
       }
-      expect(v.html).toContain('Sovereign RAG');
+      expect(v.html).toContain('Sovereign Documents');
     } finally {
       await v.close();
     }

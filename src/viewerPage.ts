@@ -7,6 +7,7 @@
  *
  * @packageDocumentation
  */
+import { displayDocumentTitle } from "./viewerWelcome.js";
 
 import type { RagBundle } from "./types.js";
 import type { Context, Graph } from "./graphPort.js";
@@ -32,7 +33,7 @@ interface ListSections {
 }
 
 function documentTitles(bundle: RagBundle): { documentTitle: (key: string) => string; title: (key: string) => string } {
-  const titles = new Map(bundle.documents.map((d) => [d.docKey, d.title]));
+  const titles = new Map(bundle.documents.map((d) => [d.docKey, displayDocumentTitle(d.title)]));
   const documentTitle = (key: string): string => {
     const known = titles.get(key);
     if (known !== undefined) return known;
@@ -98,14 +99,14 @@ export function renderIndexHtml(bundle: RagBundle, graph: Graph, context: Contex
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark light">
-<title>Sovereign RAG - Documents</title>
+<title>Sovereign Documents</title>
 <style>
 ${SOVEREIGN_VIEWER_CSS}
 </style>
 </head>
 <body>
 <header class="sov-topbar">
-<span class="sov-wordmark">${SOVEREIGN_CROWN_SVG}<span><strong>Sovereign RAG</strong><small>Search and review your documents on this computer</small></span></span>
+<span class="sov-wordmark">${SOVEREIGN_CROWN_SVG}<span><strong>Sovereign Documents</strong><small>Search and review your documents on this computer</small></span></span>
 <button type="button" id="theme-toggle" class="sov-btn" aria-pressed="false">Dark theme</button>
 </header>
 <main class="sov-main">
