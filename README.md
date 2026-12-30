@@ -164,7 +164,7 @@ Copyright (c) 2026 Infinite Systems, LLC. See [LICENSE](LICENSE).
 This package is one of the public, source-available repositories from Infinite Systems.
 
 - [Infinite Systems](https://infinitesystems.org): company site
-- [Open-source packages](https://infinitesystems.org/open-source): public repositories, including this one
+- [Companion open-source packages](https://infinitesystems.org/open-source): free developer utilities from Infinite Systems
 - [Live demos](https://infinitesystems.org/demo): interactive browser sandboxes on sample data, no signup required
 
 ## More from Tyler

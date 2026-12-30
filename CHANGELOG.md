@@ -13,6 +13,7 @@ Sections are `Features`, `Bug fixes`, and `Tax-law updates`.
 - User-facing copy now names Grok Build and BYOK-only operation. This package ships no model and runs no local inference.
 
 ### Bug fixes
+- README no longer describes this source-available repository as an open-source package.
 - CLI unknown flags fail closed on every subcommand and on top-level `--help`, `-h`, `help`, `--version`, and `-v`. `--bogus`, `-Z`, `--unknown=1`, missing flag values, and trailing flags after help or version print a stderr error and exit 2.
 - Hostile, corrupt, truncated, and oversized documents fail closed: NUL bytes and malformed UTF-8 are refused (CLI `build` still skips binary files), JSON inputs must be a top-level object, and files over 20 MiB are rejected before indexing. Markdown ingestion uses fatal UTF-8 decoding.
 - Search queries that are empty, whitespace-only, over 2,000 characters, or contain a NUL byte exit 2. Regex, FTS, and injection-shaped queries are tokenized as plain text and never executed.
